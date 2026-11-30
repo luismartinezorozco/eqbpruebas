@@ -770,6 +770,176 @@
         </div>
     </div>
 
+    <!-- MODAL GENERAR ENLACE DE REGISTRO ÚNICO (ADMIN / HR) -->
+    <div id="invite-modal" class="modal-backdrop z-[1050]">
+        <div class="modal-content w-full sm:max-w-md">
+            <div class="flex justify-between items-center p-4 sm:p-6 border-b border-gray-100/80 shrink-0 bg-white">
+                <h3 class="font-black text-lg sm:text-xl text-[#2d170e] flex items-center gap-2">
+                    <i data-lucide="link-2" class="w-5 h-5 text-[#bb7434]"></i> Enlace de Registro Único
+                </h3>
+                <button type="button" onclick="window.closeInviteModal()" class="p-2 hover:bg-gray-100 rounded-full text-gray-500 shrink-0">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-4 sm:p-6 overflow-y-auto flex-1 hide-scrollbar bg-gray-50/60 space-y-4">
+                <div class="bg-amber-50/80 border border-amber-200/80 p-3.5 rounded-xl text-xs text-amber-950 font-medium flex gap-2.5">
+                    <i data-lucide="shield-alert" class="w-4 h-4 text-[#bb7434] shrink-0 mt-0.5"></i>
+                    <span>Este enlace es de <b>un solo uso</b>. En cuanto el nuevo colaborador envíe su formulario, el link caducará automáticamente y quedará pendiente de tu aprobación para poder iniciar sesión.</span>
+                </div>
+
+                <div>
+                    <label for="invite-label" class="block text-[11px] font-bold text-gray-500 mb-1.5 uppercase tracking-wider min-h-0">Referencia o Nombre del Aspirante (Opcional)</label>
+                    <input type="text" id="invite-label" placeholder="Ej: Ingreso Evento Fin de Semana - Camila" class="w-full rounded-xl p-3 text-sm font-semibold text-gray-800 bg-white">
+                </div>
+
+                <button type="button" id="generate-invite-btn" onclick="window.createInviteLink()" class="w-full bg-[#bb7434] text-white py-3 rounded-xl font-extrabold text-sm hover:bg-[#a05e24] shadow-md shadow-[#bb7434]/20 flex items-center justify-center gap-2">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i> Generar Enlace Único
+                </button>
+
+                <div id="generated-invite-box" class="hidden bg-white p-4 rounded-2xl border border-emerald-200 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">Enlace activo (1 uso)</span>
+                        <span class="text-[11px] text-gray-400 font-medium">Listo para compartir</span>
+                    </div>
+                    <input type="text" id="generated-invite-url" readonly class="w-full rounded-xl p-2.5 text-xs font-mono text-gray-700 bg-gray-50 select-all">
+                    <div class="flex gap-2">
+                        <button type="button" onclick="window.copyGeneratedInvite()" class="flex-1 bg-[#2d170e] text-white py-2.5 rounded-xl font-bold text-xs hover:bg-[#1e0f09] flex items-center justify-center gap-1.5">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Enlace
+                        </button>
+                        <button type="button" onclick="window.shareGeneratedInvite()" class="px-4 py-2.5 bg-emerald-600 text-white rounded-xl font-bold text-xs hover:bg-emerald-700 flex items-center justify-center gap-1.5">
+                            <i data-lucide="share-2" class="w-3.5 h-3.5"></i> Enviar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANTALLA PÚBLICA DE REGISTRO POR INVITACIÓN ÚNICA -->
+    <div id="invite-register-screen" class="hidden fixed inset-0 min-h-[100dvh] bg-[#f5f2ee] z-[400] overflow-y-auto">
+        <div class="max-w-2xl mx-auto p-4 sm:p-6 pb-16 space-y-5">
+            <div class="hero-glow-bg rounded-3xl p-6 text-white shadow-xl border border-[#bb7434]/30 flex items-center gap-4">
+                <div class="w-14 h-14 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center p-2.5 shrink-0">
+                    <img src="https://www.image2url.com/r2/default/images/1788374834690-45577bd2-1651-4ed7-ad3b-d8813e90ef11.svg" alt="LALY Logo" class="w-full h-full object-contain">
+                </div>
+                <div class="min-w-0">
+                    <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#d6a372]">Ficha de Vinculación</p>
+                    <h1 class="text-xl sm:text-2xl font-black tracking-tight">LALY TALENTO</h1>
+                    <p id="invite-screen-subtitle" class="text-xs text-[#cab2a2] mt-0.5 truncate">Completa tus datos para solicitar acceso al portal.</p>
+                </div>
+            </div>
+
+            <!-- Estado de carga o enlace caducado / enviado -->
+            <div id="invite-status-card" class="bg-white p-8 rounded-3xl card-shadow text-center space-y-4">
+                <i data-lucide="loader-2" class="w-8 h-8 text-[#bb7434] animate-spin mx-auto"></i>
+                <p class="text-sm font-bold text-gray-600">Validando enlace de invitación...</p>
+            </div>
+
+            <!-- Formulario público de nuevo colaborador -->
+            <form id="public-invite-form" onsubmit="window.submitPublicInviteForm(event)" class="hidden space-y-4">
+                <input type="hidden" id="inv-token">
+
+                <div class="bg-white p-5 rounded-2xl card-shadow flex flex-col items-center">
+                    <div class="relative w-20 h-20 rounded-full bg-gray-100 border-4 border-white shadow-md flex items-center justify-center overflow-hidden mb-2.5">
+                        <img id="inv-photo-preview" src="" decoding="async" class="w-full h-full object-cover hidden">
+                        <i id="inv-photo-icon" data-lucide="camera" class="w-6 h-6 text-gray-400"></i>
+                    </div>
+                    <label class="cursor-pointer text-[#2d170e] text-xs font-bold py-2 px-4 rounded-xl bg-[#f5f2ee] border border-[#2d170e]/15 hover:bg-amber-50">
+                        Subir Foto de Perfil
+                        <input type="file" accept="image/jpeg, image/png" class="hidden" onchange="window.handlePublicPhotoUpload(event)">
+                    </label>
+                    <input type="hidden" id="inv-photo-base64">
+                </div>
+
+                <!-- Disponibilidad horaria -->
+                <div class="bg-white p-5 rounded-2xl card-shadow space-y-3">
+                    <h4 class="font-extrabold text-[#2d170e] text-xs uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="calendar" class="w-4 h-4 text-[#bb7434]"></i> Disponibilidad Horaria
+                    </h4>
+                    <div class="bg-[#faf9f7] border border-gray-200/80 rounded-xl p-2.5">
+                        <div class="grid grid-cols-7 gap-1">
+                            <label class="flex flex-col items-center justify-center cursor-pointer py-1">
+                                <input type="checkbox" class="inv-availability-day w-5 h-5 rounded mb-1 cursor-pointer accent-[#bb7434]" value="lunes" onchange="window.updatePublicAvailabilityUI()">
+                                <span class="text-[10px] font-bold text-gray-600">Lun</span>
+                            </label>
+                            <label class="flex flex-col items-center justify-center cursor-pointer py-1">
+                                <input type="checkbox" class="inv-availability-day w-5 h-5 rounded mb-1 cursor-pointer accent-[#bb7434]" value="martes" onchange="window.updatePublicAvailabilityUI()">
+                                <span class="text-[10px] font-bold text-gray-600">Mar</span>
+                            </label>
+                            <label class="flex flex-col items-center justify-center cursor-pointer py-1">
+                                <input type="checkbox" class="inv-availability-day w-5 h-5 rounded mb-1 cursor-pointer accent-[#bb7434]" value="miercoles" onchange="window.updatePublicAvailabilityUI()">
+                                <span class="text-[10px] font-bold text-gray-600">Mié</span>
+                            </label>
+                            <label class="flex flex-col items-center justify-center cursor-pointer py-1">
+                                <input type="checkbox" class="inv-availability-day w-5 h-5 rounded mb-1 cursor-pointer accent-[#bb7434]" value="jueves" onchange="window.updatePublicAvailabilityUI()">
+                                <span class="text-[10px] font-bold text-gray-600">Jue</span>
+                            </label>
+                            <label class="flex flex-col items-center justify-center cursor-pointer py-1">
+                                <input type="checkbox" class="inv-availability-day w-5 h-5 rounded mb-1 cursor-pointer accent-[#bb7434]" value="viernes" onchange="window.updatePublicAvailabilityUI()">
+                                <span class="text-[10px] font-bold text-gray-600">Vie</span>
+                            </label>
+                            <label class="flex flex-col items-center justify-center cursor-pointer py-1">
+                                <input type="checkbox" class="inv-availability-day w-5 h-5 rounded mb-1 cursor-pointer accent-[#bb7434]" value="sabado" onchange="window.updatePublicAvailabilityUI()">
+                                <span class="text-[10px] font-bold text-gray-600">Sáb</span>
+                            </label>
+                            <label class="flex flex-col items-center justify-center cursor-pointer py-1">
+                                <input type="checkbox" class="inv-availability-day w-5 h-5 rounded mb-1 cursor-pointer accent-[#bb7434]" value="domingo" onchange="window.updatePublicAvailabilityUI()">
+                                <span class="text-[10px] font-bold text-gray-600">Dom</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div id="inv-availability-options-container" class="space-y-2"></div>
+                </div>
+
+                <!-- Datos Personales -->
+                <div class="bg-white p-5 rounded-2xl card-shadow space-y-3">
+                    <h4 class="font-extrabold text-[#2d170e] text-xs uppercase tracking-wider">Datos Personales y Contacto</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="min-w-0"><input required id="inv-name" placeholder="Nombres *" class="w-full rounded-xl p-2.5 text-sm"></div>
+                        <div class="min-w-0"><input required id="inv-lastname" placeholder="Apellidos *" class="w-full rounded-xl p-2.5 text-sm"></div>
+                        <div class="min-w-0">
+                            <label for="inv-birthday" class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1 min-h-0">Fecha de Nacimiento</label>
+                            <div class="date-input-shell">
+                                <i data-lucide="calendar" class="w-4 h-4 text-[#bb7434] shrink-0 pointer-events-none"></i>
+                                <input type="date" id="inv-birthday" class="text-sm font-medium text-gray-800 outline-none">
+                            </div>
+                        </div>
+                        <div class="min-w-0 flex flex-col justify-end"><input type="number" required id="inv-doc" placeholder="Número de Cédula *" inputmode="numeric" class="w-full rounded-xl p-2.5 text-sm"></div>
+                        <div class="min-w-0"><input type="email" id="inv-email" placeholder="Correo electrónico" class="w-full rounded-xl p-2.5 text-sm"></div>
+                        <div class="min-w-0"><input type="number" required id="inv-phone" placeholder="Teléfono / WhatsApp *" inputmode="tel" class="w-full rounded-xl p-2.5 text-sm"></div>
+                        <div class="min-w-0"><select id="inv-bloodtype" class="w-full rounded-xl p-2.5 text-sm"><option value="">Grupo Sanguíneo (RH)</option><option value="O+">O+</option><option value="O-">O-</option><option value="A+">A+</option><option value="A-">A-</option><option value="B+">B+</option><option value="B-">B-</option><option value="AB+">AB+</option><option value="AB-">AB-</option></select></div>
+                        <div class="min-w-0"><input id="inv-eps" placeholder="EPS" class="w-full rounded-xl p-2.5 text-sm"></div>
+                        <div class="sm:col-span-2 min-w-0"><input id="inv-address" placeholder="Dirección de residencia" class="w-full rounded-xl p-2.5 text-sm"></div>
+                        <div class="min-w-0"><input id="inv-city" placeholder="Ciudad" class="w-full rounded-xl p-2.5 text-sm"></div>
+                        <div class="min-w-0"><input id="inv-emergency-name" placeholder="Contacto de emergencia (Nombre)" class="w-full rounded-xl p-2.5 text-sm"></div>
+                        <div class="sm:col-span-2 min-w-0"><input type="number" id="inv-emergency-phone" placeholder="Teléfono de emergencia" inputmode="tel" class="w-full rounded-xl p-2.5 text-sm"></div>
+                    </div>
+                </div>
+
+                <!-- Perfil y Especialidades -->
+                <div class="bg-white p-5 rounded-2xl card-shadow space-y-3">
+                    <h4 class="font-extrabold text-[#2d170e] text-xs uppercase tracking-wider">Habilidades y Especialidades</h4>
+                    <input id="inv-specs" placeholder="Ej: Animación, Pintucaritas, Recreación, Logística..." class="w-full rounded-xl p-2.5 text-sm">
+                </div>
+
+                <!-- Datos Bancarios -->
+                <div class="bg-white p-5 rounded-2xl card-shadow space-y-3">
+                    <h4 class="font-extrabold text-[#2d170e] text-xs uppercase tracking-wider">Información Bancaria para Pagos</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div><select id="inv-bank-name" onchange="window.handleInvBankChange(this)" class="w-full rounded-xl p-2.5 text-sm"><option value="">Selecciona Banco / Billetera</option><option value="Bancolombia">Bancolombia</option><option value="Davivienda">Davivienda</option><option value="Nequi">Nequi</option><option value="BRE-B">BRE-B</option><option value="Otro">Otro</option></select></div>
+                        <div><select id="inv-bank-type" class="w-full rounded-xl p-2.5 text-sm"><option value="Ahorros">Ahorros</option><option value="Corriente">Corriente</option><option value="Nequi/Daviplata">Nequi / Billetera</option></select></div>
+                        <div class="sm:col-span-2"><input type="number" id="inv-bank-num" placeholder="Número de Cuenta" class="w-full rounded-xl p-2.5 text-sm"></div>
+                        <div class="sm:col-span-2"><input id="inv-bank-owner" placeholder="Nombre del Titular de la Cuenta" class="w-full rounded-xl p-2.5 text-sm"></div>
+                    </div>
+                </div>
+
+                <button type="submit" id="submit-public-invite-btn" class="w-full bg-[#bb7434] text-white py-3.5 rounded-2xl font-black text-sm sm:text-base hover:bg-[#a05e24] shadow-lg shadow-[#bb7434]/25 flex items-center justify-center gap-2">
+                    <i data-lucide="send" class="w-5 h-5"></i> Enviar Registro para Aprobación
+                </button>
+            </form>
+        </div>
+    </div>
+
     <!-- MODAL ENVIAR DOCUMENTO PARA FIRMA (ADMIN / HR) -->
     <div id="send-sign-modal" class="modal-backdrop z-[1050]">
         <div class="modal-content w-full sm:max-w-md">
@@ -981,12 +1151,13 @@
         let activeFetchPromise = null;
         let lastDataSignature = '';
         let lastNavSignature = '';
-        const computeSignature = (w, p, m, pay, sigs = []) =>
-            `${w.length}:${p.length}:${m.length}:${pay.length}:${sigs.length}:` +
+        const computeSignature = (w, p, m, pay, sigs = [], invs = []) =>
+            `${w.length}:${p.length}:${m.length}:${pay.length}:${sigs.length}:${invs.length}:` +
             `${w.map(x => `${x.id}:${x.name}:${x.lastname || ''}:${x.status}:${x.role}:${x.bankNumber || ''}`).join('|')}:` +
             `${p[p.length - 1]?.timestamp || 0}:${m[m.length - 1]?.timestamp || 0}:` +
             `${pay.map(x => `${x.dbId}:${x.status || ''}`).join(',')}:` +
-            `${sigs.map(x => `${x.dbId}:${x.status || ''}`).join(',')}`;
+            `${sigs.map(x => `${x.dbId}:${x.status || ''}`).join(',')}:` +
+            `${invs.map(x => `${x.token}:${x.status || ''}`).join(',')}`;
 
         window.appState = {
             currentUser: null,
@@ -998,7 +1169,9 @@
             messages: [],
             payments: [],
             signRequests: [],
+            invites: [],
             signFilter: 'all',
+            directoryTab: 'active',
             currentProfileDocs: [],
             activeProfileTab: 'rendimiento',
             loginType: 'admin'
@@ -1159,13 +1332,20 @@
 
         window.onload = async () => {
             scheduleIcons();
+            const urlParams = new URLSearchParams(window.location.search);
+            const inviteToken = urlParams.get('invite');
+
             try { 
                 await signInAnonymously(auth); 
-                checkSession(); 
             } catch (error) { 
                 console.error("Firebase auth error:", error);
-                checkSession();
             }
+
+            if (inviteToken) {
+                window.openPublicInviteFlow(inviteToken);
+                return;
+            }
+            checkSession();
         };
 
         // Deduplica descargas concurrentes y devuelve si hubo cambios reales para evitar re-renders innecesarios
@@ -1174,12 +1354,13 @@
 
             const requestPromise = (async () => {
                 try {
-                    const [wSnap, pSnap, mSnap, paySnap, sigSnap] = await Promise.all([
+                    const [wSnap, pSnap, mSnap, paySnap, sigSnap, invSnap] = await Promise.all([
                         getDocs(collection(db, "workers")),
                         getDocs(collection(db, "points")),
                         getDocs(collection(db, "messages")),
                         getDocs(collection(db, "payments")),
-                        getDocs(collection(db, "sign_requests"))
+                        getDocs(collection(db, "sign_requests")),
+                        getDocs(collection(db, "invites"))
                     ]);
                     
                     const workers = wSnap.docs.map(d => d.data());
@@ -1187,8 +1368,9 @@
                     const messages = mSnap.docs.map(d => d.data());
                     const payments = paySnap.docs.map(d => ({dbId: d.id, ...d.data()}));
                     const signRequests = sigSnap.docs.map(d => ({dbId: d.id, ...d.data()}));
+                    const invites = invSnap.docs.map(d => ({dbId: d.id, ...d.data()}));
 
-                    const nextSignature = computeSignature(workers, points, messages, payments, signRequests);
+                    const nextSignature = computeSignature(workers, points, messages, payments, signRequests, invites);
                     const changed = nextSignature !== lastDataSignature;
                     lastDataSignature = nextSignature;
 
@@ -1206,6 +1388,9 @@
 
                     window.appState.signRequests = signRequests;
                     window.saveToLocalAsync('laly_sign_requests', signRequests);
+
+                    window.appState.invites = invites;
+                    window.saveToLocalAsync('laly_invites', invites);
 
                     // Mantener actualizado el trabajador seleccionado si estamos viendo su perfil
                     if (window.appState.selectedWorker) {
@@ -1236,6 +1421,7 @@
                 const cM = localStorage.getItem('laly_messages');
                 const cPay = localStorage.getItem('laly_payments');
                 const cSig = localStorage.getItem('laly_sign_requests');
+                const cInv = localStorage.getItem('laly_invites');
                 
                 performLoginUIFast();
                 
@@ -1245,12 +1431,14 @@
                     window.appState.messages = JSON.parse(cM);
                     if (cPay) window.appState.payments = JSON.parse(cPay);
                     if (cSig) window.appState.signRequests = JSON.parse(cSig);
+                    if (cInv) window.appState.invites = JSON.parse(cInv);
                     lastDataSignature = computeSignature(
                         window.appState.dbWorkers,
                         window.appState.points,
                         window.appState.messages,
                         window.appState.payments,
-                        window.appState.signRequests
+                        window.appState.signRequests,
+                        window.appState.invites
                     );
                     renderViewAfterLogin(); 
                 }
@@ -1380,28 +1568,34 @@
                     const docInput = document.getElementById('login-cedula').value.trim();
                     if (!docInput) { window.showToast('Ingresa tu número de documento', 'error'); btn.innerHTML = 'Ingresar'; btn.disabled = false; return; }
 
-                    const qStr = query(collection(db, "workers"), where("document", "==", docInput), where("status", "==", "activo"));
+                    const qStr = query(collection(db, "workers"), where("document", "==", docInput));
                     const querySnapshotStr = await getDocs(qStr);
-                    
-                    if (!querySnapshotStr.empty) {
-                        user = querySnapshotStr.docs[0].data();
-                    } else {
+                    let matchedUsers = querySnapshotStr.docs.map(d => d.data());
+
+                    if (matchedUsers.length === 0) {
                         const docNumber = Number(docInput);
                         if (!isNaN(docNumber)) {
-                            const qNum = query(collection(db, "workers"), where("document", "==", docNumber), where("status", "==", "activo"));
+                            const qNum = query(collection(db, "workers"), where("document", "==", docNumber));
                             const querySnapshotNum = await getDocs(qNum);
-                            if (!querySnapshotNum.empty) user = querySnapshotNum.docs[0].data();
+                            matchedUsers = querySnapshotNum.docs.map(d => d.data());
                         }
                     }
 
-                    if (user) {
+                    const activeUser = matchedUsers.find(u => u.status === 'activo');
+                    const pendingUser = matchedUsers.find(u => u.status === 'pendiente');
+
+                    if (activeUser) {
+                        user = activeUser;
                         if(!user.systemRole) {
                             if(user.role === 'Administrador') user.systemRole = 'ADMIN';
                             else user.systemRole = 'WORKER';
                         }
+                    } else if (pendingUser) {
+                        window.showToast('Tu registro está pendiente de aprobación por el administrador', 'error');
+                        btn.innerHTML = 'Ingresar a mi perfil'; btn.disabled = false; return;
                     } else {
                         window.showToast('Documento no encontrado o inactivo', 'error');
-                        btn.innerHTML = 'Ingresar'; btn.disabled = false; return;
+                        btn.innerHTML = 'Ingresar a mi perfil'; btn.disabled = false; return;
                     }
                 }
 
@@ -1640,6 +1834,7 @@
 
             const pendingPaymentsCount = window.appState.payments.filter(p => p.status === 'Pendiente').length;
             const pendingSignsCount = window.appState.signRequests.filter(s => s.status === 'Pendiente').length;
+            const pendingRegistrationsCount = window.appState.dbWorkers.filter(w => w.status === 'pendiente' && w.role !== 'Administrador').length;
 
             return `
             <div class="space-y-6 max-w-6xl mx-auto">
@@ -1740,6 +1935,7 @@
                     <div class="flex items-center justify-between flex-wrap gap-2 mb-3 px-1">
                         <h3 class="text-xs font-extrabold text-[#542c1c]/70 uppercase tracking-[0.14em]">Módulos de Gestión</h3>
                         <div class="flex items-center gap-2 flex-wrap">
+                            ${canSeeFinances && pendingRegistrationsCount > 0 ? `<button onclick="window.appState.directoryTab='pending'; setView('directory')" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-800 bg-blue-100/80 border border-blue-200 px-2.5 py-1 rounded-full min-h-0 hover:bg-blue-100"><span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>${pendingRegistrationsCount} nuevo${pendingRegistrationsCount > 1 ? 's' : ''} por aprobar</button>` : ''}
                             ${canSeeFinances && pendingPaymentsCount > 0 ? `<button onclick="setView('finances')" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-800 bg-amber-100/80 border border-amber-200 px-2.5 py-1 rounded-full min-h-0 hover:bg-amber-100"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>${pendingPaymentsCount} cobro${pendingPaymentsCount > 1 ? 's' : ''} pendiente${pendingPaymentsCount > 1 ? 's' : ''}</button>` : ''}
                             ${canSeeFinances && pendingSignsCount > 0 ? `<button onclick="setView('signatures')" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-purple-800 bg-purple-100/80 border border-purple-200 px-2.5 py-1 rounded-full min-h-0 hover:bg-purple-100"><span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>${pendingSignsCount} firma${pendingSignsCount > 1 ? 's' : ''} pendiente${pendingSignsCount > 1 ? 's' : ''}</button>` : ''}
                         </div>
@@ -1868,37 +2064,30 @@
                     </div>
                 </div>
 
-                <div class="hero-glow-bg p-5 sm:p-7 rounded-3xl text-white flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4 shadow-xl relative overflow-hidden border border-[#bb7434]/30">
-                    <div class="absolute -right-6 -bottom-6 opacity-[0.07] pointer-events-none"><i data-lucide="banknote" class="w-44 h-44"></i></div>
-                    <div class="relative z-10 flex-1 min-w-0">
-                        <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-[#cab2a2] mb-1.5 flex items-center gap-1.5">
-                            <i data-lucide="calculator" class="w-4 h-4 text-[#7be4af]"></i> Total Aprobado (${monthStr})
-                        </p>
-                        <p class="text-3xl sm:text-4xl font-black tracking-tight tabular-nums text-white">${formatCOP(totalAmount)}</p>
-                        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs font-semibold">
-                            <span class="text-[#7be4af] tabular-nums">${approvedCount} aprobada${approvedCount !== 1 ? 's' : ''}</span>
-                            ${pendingAmount > 0 ? `<span class="text-amber-300 inline-flex items-center gap-1 tabular-nums"><i data-lucide="clock" class="w-3.5 h-3.5"></i> ${formatCOP(pendingAmount)} pendiente (${pendingCount})</span>` : ''}
+                <div class="hero-glow-bg p-5 sm:p-7 rounded-3xl text-white flex flex-col md:flex-row justify-between items-stretch md:items-center gap-5 shadow-xl border border-[#bb7434]/30 relative overflow-hidden">
+                    <div class="absolute -right-6 -bottom-6 opacity-[0.07] pointer-events-none"><i data-lucide="banknote" class="w-48 h-48"></i></div>
+                    <div class="relative z-10 min-w-0">
+                        <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-[#d6a372] mb-1.5 flex items-center gap-1.5"><i data-lucide="calculator" class="w-4 h-4"></i> Total Aprobado (${monthStr})</p>
+                        <p class="text-3xl sm:text-4xl font-black tracking-tight tabular-nums truncate">${formatCOP(totalAmount)}</p>
+                        <div class="flex flex-wrap items-center gap-2 mt-2.5">
+                            <span class="text-xs font-semibold text-emerald-200 bg-emerald-500/20 border border-emerald-400/25 px-2.5 py-0.5 rounded-md tabular-nums">${approvedCount} aprobada${approvedCount !== 1 ? 's' : ''}</span>
+                            ${pendingAmount > 0 ? `<span class="text-xs font-semibold text-amber-200 bg-amber-500/20 border border-amber-400/25 px-2.5 py-0.5 rounded-md tabular-nums">${pendingCount} pendiente${pendingCount !== 1 ? 's' : ''} (${formatCOP(pendingAmount)})</span>` : ''}
                         </div>
                     </div>
-                    <button onclick="window.downloadMonthlyZip('${monthStr}')" class="w-full sm:w-auto bg-white text-[#2d170e] px-5 py-3 rounded-xl font-extrabold text-xs sm:text-sm hover:bg-gray-100 shadow-lg flex items-center justify-center gap-2 shrink-0 relative z-10">
+                    <button onclick="window.downloadMonthlyZip('${monthStr}')" class="w-full md:w-auto bg-white text-[#2d170e] px-5 py-3.5 rounded-xl font-extrabold text-sm hover:bg-gray-100 shadow-lg flex items-center justify-center gap-2 shrink-0 relative z-10">
                         <i data-lucide="folder-down" class="w-4 h-4 text-[#bb7434]"></i> Descargar cierre ZIP
                     </button>
                 </div>
 
                 <div class="space-y-3">
-                    <div class="flex items-center justify-between px-1">
-                        <h3 class="text-xs font-extrabold text-[#542c1c]/70 uppercase tracking-[0.14em] flex items-center gap-1.5">
-                            <i data-lucide="list-checks" class="w-4 h-4"></i> Desglose de Constancias
-                        </h3>
-                        <span class="text-xs font-bold text-gray-400 tabular-nums">${monthPayments.length} registro${monthPayments.length !== 1 ? 's' : ''}</span>
-                    </div>
-                    ${paymentsListHtml}
+                    <h3 class="text-xs font-extrabold text-[#542c1c]/70 uppercase tracking-[0.14em] px-1 flex items-center gap-2"><i data-lucide="list-checks" class="w-4 h-4"></i> Desglose de Constancias (${monthPayments.length})</h3>
+                    <div>${paymentsListHtml}</div>
                 </div>
             </div>`;
         };
 
         window.changeMonth = (e) => { 
-            const newMonth = e.target.value; 
+            const newMonth = e.target.value;
             if (!newMonth) return;
             window.appState.selectedMonth = newMonth; 
             window.setView(window.appState.currentView, { skipFetch: true });
@@ -1906,24 +2095,34 @@
 
         let filterTimeout;
         window.filterDirectory = (term, immediate = false) => {
-            const runFilter = () => {
-                const lowerTerm = (term || '').toLowerCase().trim();
+            const applyFilter = () => {
+                const lowerTerm = term.toLowerCase();
                 document.querySelectorAll('.directory-card').forEach(card => {
                     const data = card.getAttribute('data-search') || '';
                     card.style.display = data.includes(lowerTerm) ? 'flex' : 'none';
                 });
             };
             clearTimeout(filterTimeout);
-            if (immediate) runFilter();
-            else filterTimeout = setTimeout(runFilter, 120);
+            if (immediate) applyFilter();
+            else filterTimeout = setTimeout(applyFilter, 120);
+        };
+
+        window.setDirectoryTab = (tab) => {
+            window.appState.directoryTab = tab;
+            window.setView('directory', { preserveScroll: true, skipFetch: true });
         };
 
         window.renderDirectory = () => {
             const canEdit = ['ADMIN', 'HR'].includes(window.appState.currentUser.systemRole);
             const isAdmin = window.appState.currentUser.systemRole === 'ADMIN';
-            const workers = window.appState.dbWorkers.filter(w => w.role !== 'Administrador');
+            const allNonAdmin = window.appState.dbWorkers.filter(w => w.role !== 'Administrador');
+            const pendingWorkers = allNonAdmin.filter(w => w.status === 'pendiente');
+            const regularWorkers = allNonAdmin.filter(w => w.status !== 'pendiente');
+            const activeDirTab = (canEdit && window.appState.directoryTab === 'pending') ? 'pending' : 'active';
+            const displayWorkers = activeDirTab === 'pending' ? pendingWorkers : regularWorkers;
             
-            const cardsHtml = workers.map(w => {
+            const cardsHtml = displayWorkers.map(w => {
+                const isPending = w.status === 'pendiente';
                 const isInactive = w.status === 'inactivo';
                 const photoHtml = w.photo 
                     ? `<img src="${w.photo}" loading="lazy" decoding="async" class="w-12 h-12 rounded-xl object-cover shrink-0 border border-gray-100">` 
@@ -1942,12 +2141,41 @@
                 const safeNameJS = fullName.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
                 const safeDocJS = String(w.document || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
                 const searchData = window.escapeHtml(`${fullName} ${w.role} ${w.document || ''} ${w.specialties || ''} ${w.city || ''}`.toLowerCase());
+                const dotColor = isPending ? 'bg-blue-500' : (isInactive ? 'bg-red-400' : 'bg-emerald-500');
+
+                if (isPending && canEdit) {
+                    return `
+                    <div onclick="viewWorkerProfile('${w.id}')" data-search="${searchData}" class="directory-card bg-white p-4 rounded-2xl card-shadow cursor-pointer flex flex-col justify-between gap-3 relative overflow-hidden group border-blue-200/80">
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            <div class="relative shrink-0">
+                                ${photoHtml}
+                                <span class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 ${dotColor} border-2 border-white rounded-full"></span>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-1.5 mb-0.5">
+                                    <span class="bg-blue-50 text-blue-700 border border-blue-200 text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded">Por aprobar</span>
+                                    <span class="text-[10px] font-bold text-gray-400 tabular-nums truncate">CC. ${window.escapeHtml(w.document || '-')}</span>
+                                </div>
+                                <h4 class="font-bold text-gray-900 text-sm leading-tight truncate group-hover:text-[#bb7434]">${window.escapeHtml(fullName)}</h4>
+                                <p class="text-[11px] text-gray-500 truncate mt-0.5">${window.escapeHtml(w.phone || '-')} ${w.city ? `&bull; ${window.escapeHtml(w.city)}` : ''}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 pt-2.5 border-t border-gray-100" onclick="event.stopPropagation()">
+                            <button type="button" onclick="window.approvePendingWorker('${w.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
+                                <i data-lucide="user-check" class="w-3.5 h-3.5"></i> Aprobar ingreso
+                            </button>
+                            <button type="button" onclick="window.rejectPendingWorker('${w.id}')" class="px-3 py-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200/80 rounded-xl text-xs font-bold flex items-center justify-center" title="Rechazar solicitud">
+                                <i data-lucide="user-x" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>`;
+                }
 
                 return `
                 <div onclick="viewWorkerProfile('${w.id}')" data-search="${searchData}" class="directory-card bg-white p-4 rounded-2xl card-shadow cursor-pointer flex items-center gap-3.5 relative overflow-hidden group ${isInactive ? 'opacity-65' : ''}">
                     <div class="relative shrink-0">
                         ${photoHtml}
-                        <span class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 ${isInactive ? 'bg-red-400' : 'bg-emerald-500'} border-2 border-white rounded-full"></span>
+                        <span class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 ${dotColor} border-2 border-white rounded-full"></span>
                     </div>
                     <div class="flex-1 min-w-0">
                         <h4 class="font-bold text-gray-900 text-sm leading-tight truncate group-hover:text-[#bb7434] transition-colors">${window.escapeHtml(fullName)}</h4>
@@ -1965,32 +2193,50 @@
                 cardsHtml.push(`
                 <div class="col-span-full text-center py-12 bg-white rounded-2xl border border-dashed border-gray-200 card-shadow">
                     <div class="w-14 h-14 rounded-2xl bg-gray-50 flex items-center justify-center mx-auto mb-3 text-gray-300"><i data-lucide="users" class="w-7 h-7"></i></div>
-                    <p class="text-sm font-bold text-gray-500">No hay colaboradores registrados</p>
+                    <p class="text-sm font-bold text-gray-500">${activeDirTab === 'pending' ? 'No hay solicitudes de ingreso pendientes' : 'No hay colaboradores registrados'}</p>
+                    ${activeDirTab === 'pending' ? '<p class="text-xs text-gray-400 mt-1">Genera un enlace único de registro para invitar a un nuevo integrante.</p>' : ''}
                 </div>`);
             }
 
             return `
             <div class="max-w-6xl mx-auto space-y-5">
-                <div class="bg-white p-4 sm:p-6 rounded-2xl card-shadow">
-                    <div class="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4">
+                <div class="bg-white p-4 sm:p-6 rounded-2xl card-shadow space-y-4">
+                    <div class="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-4">
                         <div class="min-w-0">
                             <h1 class="text-2xl sm:text-3xl font-black text-[#2d170e] tracking-tight">Directorio</h1>
-                            <p class="text-gray-500 text-xs sm:text-sm font-medium mt-0.5">${workers.length} integrante${workers.length !== 1 ? 's' : ''} en el equipo</p>
+                            <p class="text-gray-500 text-xs sm:text-sm font-medium mt-0.5">${regularWorkers.length} integrante${regularWorkers.length !== 1 ? 's' : ''} en el equipo${pendingWorkers.length > 0 ? ` · ${pendingWorkers.length} pendiente${pendingWorkers.length !== 1 ? 's' : ''}` : ''}</p>
                         </div>
-                        <div class="flex flex-col sm:flex-row gap-2.5 w-full md:w-auto">
-                            <div class="relative flex-1 sm:w-64 min-w-0">
+                        <div class="flex flex-col sm:flex-row gap-2.5 w-full lg:w-auto">
+                            <div class="relative flex-1 sm:w-60 min-w-0">
                                 <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"></i>
-                                <input type="text" id="directory-search-input" oninput="window.filterDirectory(this.value)" placeholder="Buscar por nombre, cédula o rol..." class="w-full pl-10 pr-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-800">
+                                <input type="text" id="directory-search-input" oninput="window.filterDirectory(this.value)" placeholder="Buscar por nombre o cédula..." class="w-full pl-10 pr-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-800">
                             </div>
                             ${canEdit ? `
-                            <div class="flex gap-2 shrink-0">
+                            <div class="flex flex-wrap sm:flex-nowrap gap-2 shrink-0">
+                                <button onclick="window.openInviteModal()" class="flex-1 sm:flex-none bg-blue-600 text-white px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm hover:bg-blue-700">
+                                    <i data-lucide="link-2" class="w-4 h-4"></i> <span>Link Registro</span>
+                                </button>
                                 <button onclick="openWorkerForm()" class="flex-1 sm:flex-none bg-[#bb7434] text-white px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm hover:bg-[#a05e24]">
-                                    <i data-lucide="user-plus" class="w-4 h-4"></i> <span>Colaborador</span>
+                                    <i data-lucide="user-plus" class="w-4 h-4"></i> <span>Nuevo</span>
                                 </button>
                                 ${isAdmin ? `<button onclick="window.openAdminModal()" class="flex-1 sm:flex-none bg-[#2d170e] text-white px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm hover:bg-[#1e0f09]"><i data-lucide="shield" class="w-4 h-4"></i> <span>Admin</span></button>` : ''}
                             </div>` : ''}
                         </div>
                     </div>
+
+                    ${canEdit ? `
+                    <div class="pt-3 border-t border-gray-100 flex items-center justify-between flex-wrap gap-2">
+                        <div class="bg-[#eae5df] p-1 rounded-xl flex items-center gap-1 w-full sm:w-auto">
+                            <button type="button" onclick="window.setDirectoryTab('active')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 min-h-0 ${activeDirTab === 'active' ? 'bg-white text-[#2d170e] shadow-sm' : 'text-gray-500 hover:text-[#2d170e]'}">
+                                <span>Equipo Registrado</span>
+                                <span class="px-1.5 py-0.5 rounded text-[10px] tabular-nums bg-gray-200/80 text-gray-700">${regularWorkers.length}</span>
+                            </button>
+                            <button type="button" onclick="window.setDirectoryTab('pending')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 min-h-0 ${activeDirTab === 'pending' ? 'bg-white text-blue-700 shadow-sm' : 'text-gray-500 hover:text-[#2d170e]'}">
+                                <span>Pendientes de Aprobación</span>
+                                <span class="px-1.5 py-0.5 rounded text-[10px] tabular-nums ${pendingWorkers.length > 0 ? 'bg-blue-600 text-white' : 'bg-gray-200/80 text-gray-600'}">${pendingWorkers.length}</span>
+                            </button>
+                        </div>
+                    </div>` : ''}
                 </div>
                 
                 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5" id="directory-grid">
@@ -2066,6 +2312,7 @@
                         </div>
                     </div>
                 </div>
+
                 <div class="space-y-2.5">${rowsHtml.join('')}</div>
             </div>`;
         };
@@ -2919,9 +3166,9 @@
                     <div class="relative z-10">
                         <div class="flex items-center justify-between gap-3 mb-5">
                             ${role !== 'WORKER' ? `<button onclick="setView('directory')" class="inline-flex items-center gap-1.5 text-[#e6cbb5] hover:text-white font-bold text-xs uppercase tracking-wider min-h-0 py-1.5 px-2.5 -ml-2.5 rounded-lg hover:bg-white/10"><i data-lucide="arrow-left" class="w-4 h-4"></i> Directorio</button>` : `<span class="inline-flex items-center gap-1.5 text-[#e6cbb5] text-xs font-bold uppercase tracking-wider"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> Mi Espacio Corporativo</span>`}
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${w.status === 'activo' ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30' : 'bg-red-500/20 text-red-200 border border-red-400/30'}">
-                                <span class="w-1.5 h-1.5 rounded-full ${w.status === 'activo' ? 'bg-emerald-400' : 'bg-red-400'}"></span>
-                                ${w.status === 'activo' ? 'Activo' : 'Inactivo'}
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${w.status === 'activo' ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30' : (w.status === 'pendiente' ? 'bg-blue-500/25 text-blue-200 border border-blue-400/40' : 'bg-red-500/20 text-red-200 border border-red-400/30')}">
+                                <span class="w-1.5 h-1.5 rounded-full ${w.status === 'activo' ? 'bg-emerald-400' : (w.status === 'pendiente' ? 'bg-blue-300' : 'bg-red-400')}"></span>
+                                ${w.status === 'activo' ? 'Activo' : (w.status === 'pendiente' ? 'Pendiente de Aprobación' : 'Inactivo')}
                             </span>
                         </div>
 
@@ -2947,6 +3194,25 @@
                         </div>
                     </div>
                 </section>
+
+                ${canEdit && w.status === 'pendiente' ? `
+                <div class="bg-blue-50 border border-blue-200 p-4 sm:p-5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0"><i data-lucide="user-plus" class="w-5 h-5"></i></div>
+                        <div class="min-w-0">
+                            <p class="text-sm font-extrabold text-blue-950">Solicitud de nuevo ingreso pendiente</p>
+                            <p class="text-xs text-blue-800 mt-0.5">Revisa los datos diligenciados en la pestaña "Info". Al aprobarlo podrá iniciar sesión con su cédula.</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-2 shrink-0">
+                        <button type="button" onclick="window.approvePendingWorker('${w.id}')" class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold shadow-sm flex items-center justify-center gap-1.5">
+                            <i data-lucide="user-check" class="w-4 h-4"></i> Aprobar usuario
+                        </button>
+                        <button type="button" onclick="window.rejectPendingWorker('${w.id}')" class="px-4 py-2.5 bg-white hover:bg-red-50 text-red-600 border border-red-200 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+                            <i data-lucide="user-x" class="w-4 h-4"></i> Rechazar
+                        </button>
+                    </div>
+                </div>` : ''}
 
                 <!-- MÉTRICAS DE RENDIMIENTO -->
                 <div class="grid grid-cols-2 gap-3.5">
@@ -4262,6 +4528,347 @@
                 if(window.appState.currentView === 'profile') window.setView('profile', { preserveScroll: true }); 
             } catch(err) { window.showToast('Error: ' + err.message, 'error'); } 
             finally { btn.disabled = false; btn.innerText = 'Guardar'; }
+        };
+
+        // ================= SISTEMA DE INVITACIÓN DE UN SOLO USO Y APROBACIÓN =================
+        window.openInviteModal = () => {
+            document.getElementById('invite-label').value = '';
+            document.getElementById('generated-invite-box').classList.add('hidden');
+            document.getElementById('generated-invite-url').value = '';
+            document.getElementById('invite-modal').classList.add('active');
+            scheduleIcons();
+        };
+
+        window.closeInviteModal = () => {
+            document.getElementById('invite-modal').classList.remove('active');
+        };
+
+        window.createInviteLink = async () => {
+            const btn = document.getElementById('generate-invite-btn');
+            const label = document.getElementById('invite-label').value.trim();
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Generando...';
+            scheduleIcons();
+
+            try {
+                const token = 'inv_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+                const inviteData = {
+                    token,
+                    label: label || 'Nuevo colaborador',
+                    status: 'active',
+                    createdAt: Date.now(),
+                    createdBy: window.appState.currentUser.name,
+                    usedAt: null,
+                    workerId: null
+                };
+                await setDoc(doc(db, "invites", token), inviteData);
+                window.appState.invites.push({ dbId: token, ...inviteData });
+                window.saveToLocalAsync('laly_invites', window.appState.invites);
+
+                const baseUrl = window.location.origin + window.location.pathname;
+                const fullUrl = `${baseUrl}?invite=${encodeURIComponent(token)}`;
+                document.getElementById('generated-invite-url').value = fullUrl;
+                document.getElementById('generated-invite-box').classList.remove('hidden');
+                window.showToast('Enlace único generado');
+                scheduleIcons();
+            } catch (e) {
+                console.error(e);
+                window.showToast('Error al generar enlace', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i data-lucide="sparkles" class="w-4 h-4"></i> Generar Enlace Único';
+                scheduleIcons();
+            }
+        };
+
+        window.copyGeneratedInvite = () => {
+            const url = document.getElementById('generated-invite-url').value;
+            if (!url) return;
+            copyTextSafe(url);
+            window.showToast('Enlace copiado al portapapeles');
+        };
+
+        window.shareGeneratedInvite = async () => {
+            const url = document.getElementById('generated-invite-url').value;
+            if (!url) return;
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        title: 'Registro LALY TALENTO',
+                        text: 'Diligencia tus datos en este enlace único para activar tu perfil en LALY TALENTO:',
+                        url
+                    });
+                } catch (e) {
+                    if (e.name !== 'AbortError') window.copyGeneratedInvite();
+                }
+            } else {
+                window.copyGeneratedInvite();
+            }
+        };
+
+        window.approvePendingWorker = async (workerId) => {
+            if (!(await window.showConfirmModal('¿Aprobar a este colaborador? Podrá iniciar sesión inmediatamente con su número de cédula.'))) return;
+            try {
+                await updateDoc(doc(db, "workers", workerId), {
+                    status: 'activo',
+                    approvedAt: Date.now(),
+                    approvedBy: window.appState.currentUser.name
+                });
+                const idx = window.appState.dbWorkers.findIndex(x => x.id === workerId);
+                if (idx > -1) {
+                    window.appState.dbWorkers[idx].status = 'activo';
+                    window.saveToLocalAsync('laly_workers', window.appState.dbWorkers);
+                }
+                if (window.appState.selectedWorker?.id === workerId) {
+                    window.appState.selectedWorker.status = 'activo';
+                }
+                window.showToast('Colaborador aprobado y activo');
+                window.setView(window.appState.currentView, { preserveScroll: true, skipFetch: true });
+            } catch (e) {
+                console.error(e);
+                window.showToast('Error al aprobar colaborador', 'error');
+            }
+        };
+
+        window.rejectPendingWorker = async (workerId) => {
+            if (!(await window.showConfirmModal('¿Rechazar y eliminar esta solicitud de registro?'))) return;
+            try {
+                await deleteDoc(doc(db, "workers", workerId));
+                window.appState.dbWorkers = window.appState.dbWorkers.filter(x => x.id !== workerId);
+                window.saveToLocalAsync('laly_workers', window.appState.dbWorkers);
+                window.showToast('Solicitud rechazada');
+                if (window.appState.currentView === 'profile') window.setView('directory', { skipFetch: true });
+                else window.setView(window.appState.currentView, { preserveScroll: true, skipFetch: true });
+            } catch (e) {
+                console.error(e);
+                window.showToast('Error al rechazar solicitud', 'error');
+            }
+        };
+
+        // Flujo público para diligenciar el enlace de invitación único
+        window.openPublicInviteFlow = async (token) => {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('app-layout').classList.add('hidden');
+            document.getElementById('invite-register-screen').classList.remove('hidden');
+            const statusCard = document.getElementById('invite-status-card');
+            const formEl = document.getElementById('public-invite-form');
+
+            try {
+                const qInv = query(collection(db, "invites"), where("token", "==", token));
+                const snap = await getDocs(qInv);
+
+                if (snap.empty) {
+                    statusCard.innerHTML = `
+                        <div class="w-14 h-14 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto border border-red-100"><i data-lucide="link-2-off" class="w-7 h-7"></i></div>
+                        <h3 class="text-lg font-black text-[#2d170e]">Enlace inválido</h3>
+                        <p class="text-xs sm:text-sm text-gray-500 max-w-sm mx-auto">Este enlace de registro no existe o fue eliminado. Solicita uno nuevo al administrador.</p>
+                    `;
+                    scheduleIcons();
+                    return;
+                }
+
+                const inviteDoc = snap.docs[0].data();
+                if (inviteDoc.status !== 'active') {
+                    statusCard.innerHTML = `
+                        <div class="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto border border-amber-200"><i data-lucide="clock-alert" class="w-7 h-7"></i></div>
+                        <h3 class="text-lg font-black text-[#2d170e]">Este enlace ya caducó</h3>
+                        <p class="text-xs sm:text-sm text-gray-500 max-w-sm mx-auto">Este formulario era de un solo uso y ya fue diligenciado. Si ya enviaste tus datos, espera la aprobación del administrador para iniciar sesión con tu cédula.</p>
+                        <button type="button" onclick="window.location.href = window.location.origin + window.location.pathname" class="mt-2 bg-[#2d170e] text-white px-5 py-2.5 rounded-xl text-xs font-bold">Ir al inicio de sesión</button>
+                    `;
+                    scheduleIcons();
+                    return;
+                }
+
+                document.getElementById('inv-token').value = token;
+                if (inviteDoc.label) {
+                    document.getElementById('invite-screen-subtitle').innerText = `Referencia: ${inviteDoc.label}`;
+                }
+                statusCard.classList.add('hidden');
+                formEl.classList.remove('hidden');
+                scheduleIcons();
+            } catch (err) {
+                console.error(err);
+                statusCard.innerHTML = `
+                    <div class="w-14 h-14 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto"><i data-lucide="wifi-off" class="w-7 h-7"></i></div>
+                    <h3 class="text-lg font-black text-[#2d170e]">Error de conexión</h3>
+                    <p class="text-xs text-gray-500">Verifica tu conexión a internet e intenta recargar la página.</p>
+                `;
+                scheduleIcons();
+            }
+        };
+
+        window.handleInvBankChange = (selectElement) => {
+            const numInput = document.getElementById('inv-bank-num');
+            if (selectElement.value === 'BRE-B') {
+                numInput.type = 'text';
+                numInput.placeholder = 'Número / Código Alfanumérico';
+            } else {
+                numInput.type = 'number';
+                numInput.placeholder = 'Número de Cuenta';
+            }
+        };
+
+        window.handlePublicPhotoUpload = (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    let width = img.width;
+                    let height = img.height;
+                    const maxDim = 500;
+                    if (width > height && width > maxDim) { height *= maxDim / width; width = maxDim; }
+                    else if (height > maxDim) { width *= maxDim / height; height = maxDim; }
+                    canvas.width = width;
+                    canvas.height = height;
+                    canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+                    const compressed = canvas.toDataURL('image/jpeg', 0.72);
+                    document.getElementById('inv-photo-base64').value = compressed;
+                    const prev = document.getElementById('inv-photo-preview');
+                    prev.src = compressed;
+                    prev.classList.remove('hidden');
+                    document.getElementById('inv-photo-icon').classList.add('hidden');
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.updatePublicAvailabilityUI = () => {
+            const container = document.getElementById('inv-availability-options-container');
+            if (!container) return;
+            const selectedDays = Array.from(document.querySelectorAll('.inv-availability-day:checked')).map(cb => cb.value);
+            const dayLabels = { lunes: 'Lunes', martes: 'Martes', miercoles: 'Miércoles', jueves: 'Jueves', viernes: 'Viernes', sabado: 'Sábado', domingo: 'Domingo' };
+            const existing = {};
+            container.querySelectorAll('input[data-day]').forEach(inp => { existing[inp.dataset.day] = inp.value; });
+
+            if (selectedDays.length === 0) { container.innerHTML = ''; return; }
+            container.innerHTML = selectedDays.map(day => `
+                <div class="bg-[#faf9f7] p-3 rounded-xl border border-gray-200">
+                    <label class="font-bold text-xs text-[#2d170e] mb-1.5 block min-h-0">${dayLabels[day]}</label>
+                    <input type="text" class="w-full rounded-lg px-3 py-2 text-sm bg-white" placeholder="Ej: 9:00 am - 6:00 pm" data-day="${day}" id="inv-availability-${day}">
+                </div>
+            `).join('');
+            selectedDays.forEach(day => {
+                if (existing[day]) {
+                    const inp = document.getElementById(`inv-availability-${day}`);
+                    if (inp) inp.value = existing[day];
+                }
+            });
+        };
+
+        window.submitPublicInviteForm = async (e) => {
+            e.preventDefault();
+            const token = document.getElementById('inv-token').value;
+            const name = document.getElementById('inv-name').value.trim();
+            const lastname = document.getElementById('inv-lastname').value.trim();
+            const docNumber = document.getElementById('inv-doc').value.trim();
+            const phone = document.getElementById('inv-phone').value.trim();
+            const btn = document.getElementById('submit-public-invite-btn');
+
+            if (!name || !lastname || !docNumber || !phone) {
+                return window.showToast('Completa Nombres, Apellidos, Cédula y Teléfono', 'error');
+            }
+
+            const availableDays = Array.from(document.querySelectorAll('.inv-availability-day:checked')).map(cb => cb.value);
+            const dayLabels = { lunes: 'Lunes', martes: 'Martes', miercoles: 'Miércoles', jueves: 'Jueves', viernes: 'Viernes', sabado: 'Sábado', domingo: 'Domingo' };
+            let availabilityText = 'No especificada';
+            if (availableDays.length > 0) {
+                const parts = [];
+                for (const day of availableDays) {
+                    const val = (document.getElementById(`inv-availability-${day}`)?.value || '').trim();
+                    if (!val) return window.showToast(`Completa el horario para ${dayLabels[day]}`, 'error');
+                    parts.push(`${dayLabels[day]} ${val}`);
+                }
+                availabilityText = parts.join(' | ');
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i> Enviando solicitud...';
+            scheduleIcons();
+
+            try {
+                // Verificar si ya existe esa cédula registrada
+                const dupSnap = await getDocs(query(collection(db, "workers"), where("document", "==", docNumber)));
+                if (!dupSnap.empty) {
+                    window.showToast('Ya existe un registro con ese número de cédula', 'error');
+                    btn.disabled = false;
+                    btn.innerHTML = '<i data-lucide="send" class="w-5 h-5"></i> Enviar Registro para Aprobación';
+                    scheduleIcons();
+                    return;
+                }
+
+                const newWorkerId = 'w_' + Date.now();
+                const inviteRef = doc(db, "invites", token);
+                const workerRef = doc(db, "workers", newWorkerId);
+
+                const workerPayload = {
+                    id: newWorkerId,
+                    name,
+                    lastname,
+                    birthday: document.getElementById('inv-birthday').value,
+                    document: docNumber,
+                    email: document.getElementById('inv-email').value.trim(),
+                    phone,
+                    bloodType: document.getElementById('inv-bloodtype').value,
+                    eps: document.getElementById('inv-eps').value.trim(),
+                    address: document.getElementById('inv-address').value.trim(),
+                    city: document.getElementById('inv-city').value.trim(),
+                    emergencyName: document.getElementById('inv-emergency-name').value.trim(),
+                    emergencyPhone: document.getElementById('inv-emergency-phone').value.trim(),
+                    role: 'Colaborador',
+                    systemRole: 'WORKER',
+                    status: 'pendiente',
+                    availabilityDays: availableDays,
+                    availabilityText,
+                    specialties: document.getElementById('inv-specs').value.trim(),
+                    photo: document.getElementById('inv-photo-base64').value,
+                    bankName: document.getElementById('inv-bank-name').value,
+                    bankType: document.getElementById('inv-bank-type').value,
+                    bankNumber: document.getElementById('inv-bank-num').value.trim(),
+                    bankOwner: document.getElementById('inv-bank-owner').value.trim(),
+                    inviteToken: token,
+                    registeredAt: Date.now()
+                };
+
+                // Transacción atómica: caduca el enlace al instante y crea el usuario pendiente
+                await runTransaction(db, async (transaction) => {
+                    const invSnap = await transaction.get(inviteRef);
+                    if (!invSnap.exists() || invSnap.data().status !== 'active') {
+                        throw new Error('INVITE_EXPIRED');
+                    }
+                    transaction.update(inviteRef, {
+                        status: 'used',
+                        usedAt: Date.now(),
+                        workerId: newWorkerId,
+                        workerName: `${name} ${lastname}`.trim()
+                    });
+                    transaction.set(workerRef, workerPayload);
+                });
+
+                document.getElementById('public-invite-form').classList.add('hidden');
+                const statusCard = document.getElementById('invite-status-card');
+                statusCard.classList.remove('hidden');
+                statusCard.innerHTML = `
+                    <div class="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto border border-emerald-200"><i data-lucide="check-circle-2" class="w-8 h-8"></i></div>
+                    <h3 class="text-xl font-black text-[#2d170e]">¡Registro enviado con éxito!</h3>
+                    <p class="text-xs sm:text-sm text-gray-600 max-w-md mx-auto leading-relaxed">Tus datos fueron recibidos correctamente y este enlace ha caducado. En cuanto el administrador apruebe tu perfil, podrás iniciar sesión con tu número de cédula (<b>${window.escapeHtml(docNumber)}</b>).</p>
+                    <button type="button" onclick="window.location.href = window.location.origin + window.location.pathname" class="mt-2 bg-[#2d170e] text-white px-6 py-3 rounded-xl text-xs font-extrabold">Ir al portal de inicio</button>
+                `;
+                scheduleIcons();
+            } catch (err) {
+                console.error(err);
+                if (err.message === 'INVITE_EXPIRED') {
+                    window.openPublicInviteFlow(token);
+                } else {
+                    window.showToast('Error al enviar el formulario', 'error');
+                    btn.disabled = false;
+                    btn.innerHTML = '<i data-lucide="send" class="w-5 h-5"></i> Enviar Registro para Aprobación';
+                    scheduleIcons();
+                }
+            }
         };
     </script>
 </body>
