@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>Cotización Eventos Laly - Editor Móvil</title>
+    <!-- Tailwind CSS para la barra de herramientas flotante móvil -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome para iconos táctiles limpios -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Calibri/Carlito/Liberation Sans equivalente para fidelidad de documento Word/PDF -->
+    <link href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap" rel="stylesheet">
+
+    <style>
+        /* Estilos base y tipografía idéntica al documento original */
+        :root {
+            --doc-font: 'Carlito', 'Calibri', Arial, Helvetica, sans-serif;
+            --accent-gold: #b8860b;
+            --edit-highlight: rgba(59, 130, 246, 0.08);
+            --edit-border: #3b82f6;
+        }
+
+        body {
+            background-color: #e5e7eb;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+
+        /* Contenedor responsivo del documento para pantallas de celular (desde 320px hasta tablets/PC) */
+        .document-wrapper {
+            width: 100%;
+            max-width: 816px; /* Tamaño Carta (Letter) estándar 8.5in */
+            margin: 0 auto;
+            padding: 8px 6px 115px 6px;
+        }
+
+        /* Hoja del documento con apariencia de papel real y escalado fluido */
+        .paper-sheet {
+            background-color: #ffffff;
+            color: #000000;
+            font-family: var(--doc-font);
+            font-size: clamp(10.5pt, 3.4vw, 12pt);
+            line-height: 1.42;
+            /* Margen izquierdo proporcional al PDF para que el palito de la marca de agua quede limpio al lado del texto */
+            padding: clamp(22px, 5vw, 52px) clamp(16px, 7.5%, 68px) clamp(28px, 5vw, 56px) clamp(40px, 13.5%, 110px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+            border-radius: 4px;
+            position: relative;
+            overflow-wrap: break-word;
+            word-wrap: break-word;
+            overflow: hidden;
+            isolation: isolate;
+        }
+
+        /* Capa contenedora del contenido editable por encima de la marca de agua */
+        #editableDocBody {
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Marca de agua en pantalla: se genera por cada página virtual en proporción Carta (8.5 x 11) */
+        .watermark-screen-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+        }
+
+        .wm-page-slot {
+            position: relative;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .wm-img {
+            position: absolute;
+            max-width: none !important;
+            max-height: none !important;
+            user-select: none;
+            pointer-events: none;
+        }
+
+        /* Capa exclusiva para impresión / PDF (oculta en pantalla) */
+        .watermark-print-layer,
+        .watermark-webkit-print-layer {
+            display: none;
+        }
+
+        @media (min-width: 640px) {
+            .document-wrapper {
+                padding: 24px 16px 120px 16px;
+            }
+        }
+        /* Tabla de firmas idéntica al PDF, adaptada para celulares pequeños y grandes */
+        .signatures-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: clamp(10px, 3vw, 24px);
+            margin-top: 32px;
+            page-break-inside: avoid;
+        }
+
+        .sig-box {
+            font-size: clamp(9.5pt, 3vw, 11.5pt);
+            line-height: 1.35;
+            word-break: break-word;
+        }
+
+        /* Indicador visual sutil en pantalla para saber qué campos suelen cambiar */
+        .editable-field {
+            background-color: var(--edit-highlight);
+            border-bottom: 1.5px dashed #60a5fa;
+            padding: 0 3px;
+            display: inline;
+        }
+
+        .editable-block {
+            background-color: var(--edit-highlight);
+            border-left: 2.5px solid #60a5fa;
+            padding: 4px 8px;
+            margin: 4px 0;
+        }
+
+        /* Cuando el usuario toca un campo para editarlo en el celular */
+        [contenteditable="true"]:focus {
+            background-color: #fef9c3 !important;
+            box-shadow: 0 0 0 2px #eab308;
+            border-bottom-color: transparent;
+        }
+
+        /* Modo Vista Previa limpia (oculta marcas azules antes de exportar) */
+        body.preview-mode .editable-field,
+        body.preview-mode .editable-block {
+            background-color: transparent !important;
+            border: none !important;
+            padding: 0 !important;
+        }
+
+        /* Estilos tipográficos exactos del PDF original */
+        .doc-header {
+            text-align: center;
+            margin-bottom: 18px;
+        }
+
+        .doc-brand {
+            font-size: 16pt;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            margin: 0;
+            text-transform: uppercase;
+        }
+
+        .doc-title {
+            font-size: 13pt;
+            font-weight: 700;
+            margin: 4px 0 0 0;
+            text-transform: uppercase;
+        }
+
+        .doc-p {
+            text-align: justify;
+            margin-top: 0;
+            margin-bottom: 11px;
+        }
+
+        .doc-center-bold {
+            text-align: center;
+            font-weight: 700;
+            margin: 14px 0;
+        }
+
+        .doc-list {
+            margin: 6px 0 12px 0;
+            padding-left: 24px;
+        }
+
+        .doc-list li {
+            margin-bottom: 4px;
+            text-align: justify;
+        }
+
+        /* Salto de página visual opcional en pantalla */
+        .page-divider {
+            border-top: 1px dashed #cbd5e1;
+            margin: 24px 0;
+            position: relative;
+            text-align: center;
+        }
+        .page-divider span {
+            background: #fff;
+            color: #94a3b8;
+            font-size: 10px;
+            padding: 0 8px;
+            position: relative;
+            top: -9px;
+            font-family: sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Reglas estrictas de Impresión / Exportación a PDF */
+        @media print {
+            @page {
+                size: letter;
+                /* Margen izquierdo en 0cm para que la marca de agua llegue al borde físico del papel igual que el PDF original */
+                margin: 1.2cm 1.8cm 0.8cm 0cm;
+            }
+            html,
+            body {
+                background: #ffffff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+                height: auto !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .document-wrapper {
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                position: static !important;
+                overflow: visible !important;
+            }
+            .paper-sheet {
+                box-shadow: none !important;
+                /* Margen izquierdo del texto compensado para respetar el espacio exacto de la paleta */
+                padding: 0.6cm 0 0 2.9cm !important;
+                border-radius: 0 !important;
+                font-size: 11.5pt !important;
+                background: transparent !important;
+                /* Desactivar isolation y position: relative para no atrapar position: fixed solo en la página 1 */
+                position: static !important;
+                isolation: auto !important;
+                overflow: visible !important;
+            }
+            #editableDocBody {
+                position: relative !important;
+                z-index: 2 !important;
+            }
+            .watermark-screen-layer {
+                display: none !important;
+            }
+            /* Al ser hijo directo de <body> y sin overflow/isolation en ancestros, se repite en TODAS las páginas en Chrome/Android/Edge/Firefox */
+            .watermark-print-layer {
+                display: block !important;
+                position: fixed !important;
+                top: 0 !important;
+                left: 0 !important;
+                right: 0 !important;
+                bottom: 0 !important;
+                width: 100% !important;
+                height: 100% !important;
+                overflow: hidden !important;
+                pointer-events: none !important;
+                z-index: 0 !important;
+            }
+            /* Respaldo específico para iPhone / iPad / Safari (WebKit no repite position: fixed en páginas 2+) */
+            body.webkit-print-mode .paper-sheet {
+                position: relative !important;
+                overflow: hidden !important;
+            }
+            body.webkit-print-mode .watermark-print-layer {
+                display: none !important;
+            }
+            body.webkit-print-mode .watermark-webkit-print-layer {
+                display: block !important;
+                position: absolute !important;
+                top: 0 !important;
+                left: 0 !important;
+                width: 100% !important;
+                height: 100% !important;
+                overflow: hidden !important;
+                pointer-events: none !important;
+                z-index: 0 !important;
+            }
+            .wm-webkit-slot {
+                position: relative !important;
+                width: 100% !important;
+                /* Alto exacto del área imprimible Carta (27.94cm - 1.2cm - 0.8cm) */
+                height: 25.94cm !important;
+                overflow: hidden !important;
+            }
+            .editable-field,
+            .editable-block,
+            [contenteditable="true"] {
+                background-color: transparent !important;
+                border: none !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+            }
+            .page-divider {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- MARCA DE AGUA PARA PDF / IMPRESIÓN (Hijo directo de body para repetirse en TODAS las hojas al imprimir) -->
+    <div id="printWatermarkLayer" class="watermark-print-layer" aria-hidden="true">
+        <img id="printWatermarkImg" class="wm-img" src="https://www.image2url.com/r2/default/images/1797024058820-20fa8eec-2f63-4f63-af39-258e3e10444f.png" alt="">
+    </div>
+
+    <!-- Barra Superior Compacta con Instrucción Táctil e Indicador de Guardado -->
+    <header class="no-print sticky top-0 z-40 bg-slate-900 text-white px-3 sm:px-4 py-2.5 shadow-md flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+            <span class="bg-amber-500 text-slate-950 font-bold text-[11px] sm:text-xs px-2 py-0.5 rounded shrink-0">EVENTOS LALY</span>
+            <span id="saveStatusBadge" class="text-[11px] sm:text-xs text-emerald-400 flex items-center gap-1 truncate">
+                <i class="fa-solid fa-check-circle"></i>
+                <span>Guardado</span>
+            </span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="toggleWmPanel()" title="Ajustar marca de agua" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg border border-slate-700 flex items-center gap-1.5 active:scale-95 transition">
+                <i class="fa-solid fa-sliders"></i>
+                <span class="hidden sm:inline">Marca</span>
+            </button>
+            <button id="btnReset" onclick="confirmReset()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1.5 rounded-lg border border-slate-700 flex items-center gap-1.5 active:scale-95 transition">
+                <i class="fa-solid fa-rotate-left"></i>
+                <span>Original</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Panel Opcional de Ajuste Fino de Marca de Agua (se guarda en localStorage) -->
+    <div id="wmPanel" class="no-print hidden fixed top-14 right-2 left-2 sm:left-auto sm:w-72 z-50 bg-slate-900/95 backdrop-blur-md text-white rounded-2xl p-4 shadow-2xl border border-slate-700">
+        <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Ajuste de Marca de Agua</span>
+            <button onclick="toggleWmPanel()" class="text-slate-400 hover:text-white px-1"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="space-y-3 text-xs">
+            <div>
+                <div class="flex justify-between mb-1"><span>Posición Horizontal</span><span id="wmLeftVal">4%</span></div>
+                <input id="wmLeftRange" type="range" min="-35" max="35" step="0.5" class="w-full accent-amber-500" oninput="onWmManualChange()">
+            </div>
+            <div>
+                <div class="flex justify-between mb-1"><span>Posición Vertical</span><span id="wmTopVal">11.5%</span></div>
+                <input id="wmTopRange" type="range" min="0" max="30" step="0.5" class="w-full accent-amber-500" oninput="onWmManualChange()">
+            </div>
+            <div>
+                <div class="flex justify-between mb-1"><span>Tamaño (Alto)</span><span id="wmSizeVal">85%</span></div>
+                <input id="wmSizeRange" type="range" min="40" max="115" step="1" class="w-full accent-amber-500" oninput="onWmManualChange()">
+            </div>
+            <div>
+                <div class="flex justify-between mb-1"><span>Intensidad</span><span id="wmOpacityVal">26%</span></div>
+                <input id="wmOpacityRange" type="range" min="5" max="100" step="1" class="w-full accent-amber-500" oninput="onWmManualChange()">
+            </div>
+            <button onclick="resetWmAuto()" class="w-full mt-1 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-200 border border-slate-700 active:scale-95">
+                Restaurar posición automática del PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- Notificación Toast Flotante (Reemplaza cualquier alert) -->
+    <div id="toastMessage" class="no-print fixed top-14 left-1/2 -translate-x-1/2 z-50 bg-slate-800 text-white text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-xl border border-slate-600 pointer-events-none transition-opacity duration-300 flex items-center gap-2 whitespace-nowrap opacity-0">
+        <i id="toastIcon" class="fa-solid fa-pen text-emerald-400"></i>
+        <span id="toastText">Ítem agregado. Escribe el nombre.</span>
+    </div>
+
+    <!-- Modal de Confirmación Personalizado (Sin usar window.confirm) -->
+    <div id="resetModal" class="no-print fixed inset-0 z-50 bg-black/60 backdrop-blur-xs items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+            <h3 class="text-base font-bold text-slate-900 mb-1">¿Restaurar documento original?</h3>
+            <p class="text-sm text-slate-600 mb-4">Se volverá al texto exacto del PDF base que enviaste.</p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeResetModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-xl active:scale-95">Cancelar</button>
+                <button onclick="executeReset()" class="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-xl active:scale-95">Sí, restaurar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contenedor Principal del Documento (Texto 100% fiel al PDF original) -->
+    <main class="document-wrapper">
+        <article id="documentContent" class="paper-sheet">
+
+            <!-- MARCA DE AGUA EN PANTALLA (Se repite por cada página en proporción Carta igual que el PDF) -->
+            <div id="screenWatermarkLayer" class="watermark-screen-layer" aria-hidden="true"></div>
+
+            <!-- MARCA DE AGUA RESPALDO PARA SAFARI / IPHONE (Repite por cada página de 25.94cm sin crear hojas en blanco) -->
+            <div id="webkitPrintWatermarkLayer" class="watermark-webkit-print-layer" aria-hidden="true"></div>
+
+            <!-- CONTENIDO EDITABLE DEL DOCUMENTO -->
+            <div id="editableDocBody">
+
+            <!-- ENCABEZADO -->
+            <div class="doc-header">
+                <div class="doc-brand" contenteditable="true">EVENTOS LALY</div>
+                <div class="doc-title" contenteditable="true">COTIZACION DE PRESTACION DE SERVICIO</div>
+            </div>
+
+            <!-- INTRODUCCIÓN -->
+            <p class="doc-p" contenteditable="true">Teniendo en cuenta la importancia de su evento, me permito presentarle nuestra cotización.</p>
+
+            <p class="doc-p" contenteditable="true">Actualmente nuestra empresa cuenta con equipos de última tecnología los cuales nos permiten realizar un servicio de calidad en cada espectáculo en que debutamos.</p>
+
+            <p class="doc-p" contenteditable="true">Contamos con un personal de trabajo calificado para cada una de las funciones a realizar en nuestra empresa.</p>
+
+            <p class="doc-p" contenteditable="true">Gracias a todas estas cualidades y la gran experiencia que poseemos tanto en lo público, corporativo y privado nos sentimos confiados en que podemos brindarle un excelente cubrimiento en esta fecha tan importante.</p>
+
+            <!-- PARTES DEL CONTRATO -->
+            <p class="doc-p">
+                Entre: <span id="clienteNombreTop" class="editable-field font-bold" contenteditable="true" oninput="syncClientData()">COUNTRY PLAZA CIUDADELA COMERCIAL</span>, con NIT <span id="clienteNitTop" class="editable-field" contenteditable="true" oninput="syncClientData()">800.124.437-1</span> en calidad de (CONTRATANTE), de una parte, <span contenteditable="true">LAURA VANESSA ARAUJO PERTUZ, con cédula No. 1.143.459.468, en calidad de (CONTRATISTA) y obrando en representación legal de EVENTOS LALY.</span>
+            </p>
+
+            <p class="doc-p" contenteditable="true">A Continuación, describiremos los servicios ofrecidos por nuestra empresa y forma de contrato.</p>
+
+            <div class="doc-center-bold" contenteditable="true">HAN CONVENIDO Y PACTADO LO SIGUIENTE:</div>
+
+            <!-- CLÁUSULA PRIMERA -->
+            <p class="doc-p">
+                <strong>CLAUSULA PRIMERA: OBJETO DE LA COTIZACION.</strong> EI CONTRATISTA le concede al CONTRATANTE, durante el evento que se celebrara en <span class="editable-field" contenteditable="true">Barranquilla / atlántico</span>, el día <span class="editable-field" contenteditable="true">23 de diciembre del año 2.026</span>, goce y disfrute sobre los siguientes servicios contratados:
+            </p>
+
+            <p class="doc-p" style="margin-bottom: 4px;"><strong>SERVICIOS.</strong></p>
+            <p class="doc-p" style="margin-bottom: 4px;">
+                Descripción del servicio: <span class="editable-field" contenteditable="true">Personajes para acompañamiento y fotografía.</span>
+            </p>
+
+            <!-- LISTA DE PERSONAJES / SERVICIOS EDITABLE -->
+            <ul id="serviciosList" class="doc-list editable-block" contenteditable="true">
+                <li>Donal</li>
+                <li>Daisy</li></ul>
+
+            <p class="doc-p" style="margin-top: 10px; margin-bottom: 4px;" contenteditable="true"><strong>COORDINACIÓN Y CONSIDERACIONES ESPECIALES:</strong></p>
+
+            <ul class="doc-list" contenteditable="true">
+                <li>En Magno Eventos, se recomienda mantener a los personajes sobre la tarima, evitando bajarlos o integrarlos directamente con el público, con el fin de prevenir posibles desórdenes y garantizar el buen desarrollo del espectáculo.</li>
+                <li>Se recomienda realizar las fotografías desde el punto establecido para la presentación, manteniendo una organización adecuada y evitando interrupciones durante el evento.</li>
+            </ul>
+
+            <p class="doc-p" style="margin-bottom: 4px;" contenteditable="true"><strong>REQUERIMIENTOS TÉCNICOS Y LOGÍSTICOS:</strong> Para garantizar el correcto desarrollo del servicio, se requiere:</p>
+
+            <ul class="doc-list" contenteditable="true">
+                <li>Espacio privado y adecuado para que el personal pueda cambiarse y prepararse.</li>
+            </ul>
+
+            <!-- CLÁUSULA SEGUNDA -->
+            <p class="doc-p">
+                <strong>CLAUSULA SEGUNDA: TERMINO DE DURACION DEL CONTRATO. -</strong> Por la temporalidad de la duración de <span class="editable-field" contenteditable="true">3 horas</span> con sus debidos descansos al personal, comprendidas entre:
+            </p>
+
+            <div class="doc-center-bold">
+                <span class="editable-field" contenteditable="true">4:30 PM - 7:30PM</span>
+            </div>
+
+            <p class="doc-p" contenteditable="true"><strong>NOTA: LA REDUCCION DE HORAS DE LOS SERVICIOS NO TIENEN DESCUENTOS EN LOS COSTOS.</strong></p>
+
+            <!-- CLÁUSULA TERCERA -->
+            <p class="doc-p">
+                <strong>CLAUSULA TERCERA: VALOR Y FORMA DE PAGO, -</strong> El valor por la prestación de los servicios objeto en este contrato se conviene en la suma de <span class="editable-field font-bold" contenteditable="true">SEIS CIENTOS OCHENTA MIL PESOS. ($680.000).</span> <strong>PARRAFO PRIMERO:</strong> El contratante debe cancelar la suma del 50% para reservar fecha y el restantes antes de iniciar el servicio estos costos son fuera de arl rete fuente y/u otro impuesto permitido por la ley.
+            </p>
+
+            <p class="doc-p" contenteditable="true"><strong>CONDICIONES DE PAGO:</strong> En caso de que el cliente solicite la expedición de una cuenta de cobro antes de realizar el pago, deberá cancelar el 100% del valor total de la cotización para proceder con su emisión.</p>
+
+            <p class="doc-p" contenteditable="true"><strong>NOTA IMPORTANTE:</strong> Esta cotización tiene una vigencia de 24 horas, contadas a partir del momento de su envío por cualquier medio de comunicación. Transcurrido este plazo, los valores podrán estar sujetos a modificaciones de acuerdo con la disponibilidad y la demanda de la fecha solicitada.</p>
+
+            <!-- CLÁUSULA CUARTA -->
+            <p class="doc-p" contenteditable="true"><strong>CLAUSULA CUARTA: ALIMENTACION Y HIDRATACION, -</strong> En virtud del contrato establecido, es responsabilidad del cliente hidratación al personal. En caso de que el cliente opte por ofrecer un monto en efectivo destinado a la alimentación e hidratación, delegando así la responsabilidad de su provisión a la empresa, será necesario realizar una nueva cotización para determinar el monto correspondiente a dichos servicios.</p>
+
+            <!-- CLÁUSULA QUINTA -->
+            <p class="doc-p" contenteditable="true"><strong>CLAUSULA QUINTA: SANCIONES POR INCUMPLIMIENTO, -</strong> Si cualquiera de las partes incumpliera con las obligaciones aquí pactadas pagará a la parte afectada una indemnización equivalente al 50% del valor total del contrato que tendrá merito ejecutivo y será exigible con una sola presentación de la demanda, salvo el caso de fuerza mayor debidamente comprobado, las partes acordarán una nueva fecha para el cumplimiento de este contrato. Se considera fuerza mayor: calamidad doméstica comprobada, problemas de orden público o duelo nacional, ciclones, terremotos, imposibilidad en los transportes terrestres o aéreos. No se considera fuerza mayor la no asistencia de público al lugar de la actuación o la falta de fluido eléctrico.</p>
+
+            <!-- CONTACTO -->
+            <p class="doc-p" contenteditable="true">Para mayor información, dudas, inquietudes, reservas o disponibilidad, contáctenos Vía E-MAIL o telefónica.</p>
+
+            <p class="doc-p" style="margin-bottom: 4px;" contenteditable="true"><strong>CONTACTO DIRECTO:</strong></p>
+            <ul class="doc-list" contenteditable="true">
+                <li>LAURA VANESSA ARAUJO PERTUZ</li>
+                <li>Celular: 3006646724</li>
+                <li>G-mail: eventoslaly0310@gmail.com</li>
+            </ul>
+
+            <!-- FECHA DE EXPEDICIÓN -->
+            <p class="doc-p" style="margin-top: 14px;">
+                Para constancia en Barranquilla el día <span class="editable-field" contenteditable="true">11 de diciembre de 2.026</span>.
+            </p>
+
+            <p class="doc-p" style="margin-top: 14px; font-weight: 700;" contenteditable="true">ACORDADO Y ACEPTADO.</p>
+
+            <!-- BLOQUE DE FIRMAS -->
+            <div class="signatures-grid">
+                <div class="sig-box">
+                    <div style="font-weight: 700; margin-bottom: 28px;">CONTRATANTE</div>
+                    <div id="clienteNombreBot" class="editable-field font-bold" contenteditable="true">COUNTRY PLAZA CIUDADELA COMERCIAL</div>
+                    <div>NIT: <span id="clienteNitBot" class="editable-field" contenteditable="true">800.124.437-1</span></div>
+                    <div>CEL:<span class="editable-field" contenteditable="true">3242072134</span></div>
+                </div>
+
+                <div class="sig-box" contenteditable="true">
+                    <div style="font-weight: 700; margin-bottom: 28px;">CONTRATISTA</div>
+                    <div style="font-weight: 700;">LAURA ARAUJO PERTUZ</div>
+                    <div>CC. 1143459468</div>
+                    <div>CEL:3006646724</div>
+                </div>
+            </div>
+
+            </div><!-- Fin #editableDocBody -->
+
+        </article>
+    </main>
+
+    <!-- Barra Inferior Flotante para Celular (Acciones rápidas con el pulgar) -->
+    <nav class="no-print fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 sm:px-3 py-2 shadow-[0_-4px_15px_rgba(0,0,0,0.08)]" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));">
+        <div class="max-w-xl mx-auto flex items-center justify-between gap-1.5 sm:gap-2">
+            <!-- Botón Agregar Viñeta / Personaje rápido -->
+            <button onclick="addServiceBullet()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-[11px] sm:text-xs py-2.5 px-1.5 rounded-xl flex flex-col items-center justify-center gap-1 active:scale-95 transition">
+                <i class="fa-solid fa-plus text-blue-600 text-sm"></i>
+                <span class="truncate max-w-full">+ Ítem</span>
+            </button>
+
+            <!-- Botón Alternar Vista Previa Limpia -->
+            <button id="btnPreviewToggle" onclick="togglePreviewMode()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-[11px] sm:text-xs py-2.5 px-1.5 rounded-xl flex flex-col items-center justify-center gap-1 active:scale-95 transition">
+                <i id="previewIcon" class="fa-solid fa-eye text-slate-700 text-sm"></i>
+                <span id="previewLabel" class="truncate max-w-full">Vista Limpia</span>
+            </button>
+
+            <!-- Botón Copiar Texto para WhatsApp -->
+            <button onclick="copyDocumentText()" class="flex-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-[11px] sm:text-xs py-2.5 px-1.5 rounded-xl flex flex-col items-center justify-center gap-1 active:scale-95 transition">
+                <i class="fa-brands fa-whatsapp text-emerald-600 text-sm"></i>
+                <span class="truncate max-w-full">Copiar</span>
+            </button>
+
+            <!-- Botón Principal: Guardar como PDF / Imprimir -->
+            <button onclick="exportToPDF()" class="flex-[1.35] bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] sm:text-xs py-2.5 px-2.5 rounded-xl shadow-md shadow-blue-600/25 flex flex-col items-center justify-center gap-1 active:scale-95 transition">
+                <i class="fa-solid fa-file-pdf text-sm"></i>
+                <span class="truncate max-w-full">Guardar PDF</span>
+            </button>
+        </div>
+    </nav>
+
+    <script>
+        const STORAGE_KEY = 'eventos_laly_cotizacion_v4';
+        const LEGACY_STORAGE_KEY = 'eventos_laly_cotizacion_v3';
+        const WM_STORAGE_KEY = 'eventos_laly_wm_config_v1';
+        const WATERMARK_URL = 'https://www.image2url.com/r2/default/images/1797024058820-20fa8eec-2f63-4f63-af39-258e3e10444f.png';
+        const LETTER_RATIO = 11 / 8.5; // Proporción exacta hoja Carta (~1.2941)
+        const PRINT_PAGE_W_CM = 21.59;
+        const PRINT_PAGE_H_CM = 27.94;
+        const PRINT_TOP_MARGIN_CM = 1.2;
+
+        // Detecta Safari / navegadores en iOS (motor WebKit) para activar el respaldo multi-página
+        const uaStr = navigator.userAgent || '';
+        const isIOSDevice = /iPad|iPhone|iPod/.test(uaStr) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const isDesktopSafari = /^((?!chrome|android|crios|fxios|edgios).)*safari/i.test(uaStr);
+        const isWebKitPrint = isIOSDevice || isDesktopSafari;
+
+        let initialDocumentHTML = '';
+        let saveTimeout = null;
+        let resizeTimeout = null;
+
+        // Métricas detectadas automáticamente de la imagen de marca de agua
+        const wmImageMetrics = {
+            loaded: false,
+            natRatio: 0.56,
+            minX: 0,
+            maxX: 1,
+            minY: 0,
+            maxY: 1,
+            isHalfCropped: false,
+            autoOpacity: 0.26
+        };
+
+        // Configuración de posición igual al PDF original (palito en borde izquierdo, círculo hasta ~33%, alto 85%)
+        let wmConfig = {
+            leftPct: 4.2,
+            topPct: 11.5,
+            heightPct: 85,
+            opacity: 0.26,
+            isCustom: false
+        };
+
+        // Inicialización al cargar la página
+        window.addEventListener('DOMContentLoaded', () => {
+            if (isWebKitPrint) {
+                document.body.classList.add('webkit-print-mode');
+            }
+
+            const docBody = document.getElementById('editableDocBody');
+            // Guardamos copia exacta del original antes de cargar borradores
+            initialDocumentHTML = docBody.innerHTML;
+
+            // Cargar configuración personalizada de marca de agua si el usuario la ajustó
+            try {
+                const savedWm = localStorage.getItem(WM_STORAGE_KEY);
+                if (savedWm) {
+                    const parsed = JSON.parse(savedWm);
+                    wmConfig = { ...wmConfig, ...parsed };
+                }
+            } catch (e) {}
+
+            // Cargar autoguardado del texto si existe en el celular (con migración segura desde v3)
+            try {
+                const savedContent = localStorage.getItem(STORAGE_KEY);
+                if (savedContent) {
+                    docBody.innerHTML = savedContent;
+                    updateSaveBadge('Borrador recuperado', 'text-emerald-400');
+                } else {
+                    const legacyContent = localStorage.getItem(LEGACY_STORAGE_KEY);
+                    if (legacyContent) {
+                        const temp = document.createElement('div');
+                        temp.innerHTML = legacyContent;
+                        temp.querySelectorAll('.watermark-layer, .watermark-screen-layer, .watermark-print-layer').forEach(el => el.remove());
+                        if (temp.textContent.trim().length > 50) {
+                            docBody.innerHTML = temp.innerHTML;
+                            localStorage.setItem(STORAGE_KEY, docBody.innerHTML);
+                            updateSaveBadge('Borrador recuperado', 'text-emerald-400');
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn('No se pudo acceder a almacenamiento local:', e);
+            }
+
+            // Analizar imagen de marca de agua y posicionarla con precisión
+            initWatermarkEngine();
+
+            // Escuchar cualquier edición directa en el documento para autoguardar y recalcular páginas
+            docBody.addEventListener('input', () => {
+                updateSaveBadge('Guardando...', 'text-amber-400');
+                clearTimeout(saveTimeout);
+                saveTimeout = setTimeout(() => {
+                    saveToLocal();
+                    renderWatermarks();
+                }, 400);
+            });
+
+            // Recalcular marca de agua al rotar o cambiar el tamaño del teléfono
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeTimeout);
+                resizeTimeout = setTimeout(renderWatermarks, 120);
+            });
+
+            // Asegurar marca de agua actualizada justo antes de abrir el diálogo de impresión
+            window.addEventListener('beforeprint', renderWatermarks);
+
+            // Guardar inmediatamente antes de cerrar o cambiar de app en el celular
+            window.addEventListener('beforeunload', saveToLocal);
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden') {
+                    saveToLocal();
+                }
+            });
+        });
+
+        // Analiza dimensiones reales y recorte de la imagen PNG para ubicarla exactamente como en el PDF
+        function initWatermarkEngine() {
+            const probeImg = new Image();
+            probeImg.crossOrigin = 'anonymous';
+
+            probeImg.onload = () => {
+                applyDetectedMetrics(probeImg, true);
+            };
+
+            probeImg.onerror = () => {
+                // Respaldo sin CORS para leer al menos las dimensiones naturales
+                const fallbackImg = new Image();
+                fallbackImg.onload = () => {
+                    applyDetectedMetrics(fallbackImg, false);
+                };
+                fallbackImg.src = WATERMARK_URL;
+            };
+
+            probeImg.src = WATERMARK_URL;
+            // Render inicial inmediato mientras carga la imagen
+            syncWmInputs();
+            renderWatermarks();
+        }
+
+        function applyDetectedMetrics(img, canReadPixels) {
+            if (!img.naturalWidth || !img.naturalHeight) return;
+
+            wmImageMetrics.loaded = true;
+            wmImageMetrics.natRatio = img.naturalWidth / img.naturalHeight;
+
+            let analyzedPixels = false;
+
+            if (canReadPixels) {
+                try {
+                    const maxSide = 140;
+                    const scale = Math.min(maxSide / img.naturalWidth, maxSide / img.naturalHeight, 1);
+                    const cw = Math.max(1, Math.round(img.naturalWidth * scale));
+                    const ch = Math.max(1, Math.round(img.naturalHeight * scale));
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = cw;
+                    canvas.height = ch;
+                    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                    ctx.drawImage(img, 0, 0, cw, ch);
+                    const data = ctx.getImageData(0, 0, cw, ch).data;
+
+                    let minX = cw, maxX = 0, minY = ch, maxY = 0;
+                    let visibleCount = 0;
+                    let alphaSum = 0;
+                    let lumSum = 0;
+
+                    for (let y = 0; y < ch; y++) {
+                        for (let x = 0; x < cw; x++) {
+                            const idx = (y * cw + x) * 4;
+                            const r = data[idx];
+                            const g = data[idx + 1];
+                            const b = data[idx + 2];
+                            const a = data[idx + 3];
+                            // Detectar píxeles que forman parte real del dibujo (ni transparentes ni blanco puro)
+                            const isVisible = a > 12 && !(r > 248 && g > 248 && b > 248);
+                            if (isVisible) {
+                                if (x < minX) minX = x;
+                                if (x > maxX) maxX = x;
+                                if (y < minY) minY = y;
+                                if (y > maxY) maxY = y;
+                                visibleCount++;
+                                alphaSum += (a / 255);
+                                lumSum += (0.299 * r + 0.587 * g + 0.114 * b);
+                            }
+                        }
+                    }
+
+            // Conversión exacta a centímetros dentro del área imprimible (@page margin: 1.2cm 1.8cm 0.8cm 0cm)
+            const printHeightCm = (imgHeightPct / 100) * PRINT_PAGE_H_CM;
+            const printTopCm = ((imgTopPct / 100) * PRINT_PAGE_H_CM) - PRINT_TOP_MARGIN_CM;
+            const printLeftCm = (imgLeftPct / 100) * PRINT_PAGE_W_CM;
+
+            return {
+                height: `${imgHeightPct.toFixed(2)}%`,
+                width: 'auto',
+                top: `${imgTopPct.toFixed(2)}%`,
+                left: `${imgLeftPct.toFixed(2)}%`,
+                printHeight: `${printHeightCm.toFixed(2)}cm`,
+                printTop: `${printTopCm.toFixed(2)}cm`,
+                printLeft: `${printLeftCm.toFixed(2)}cm`,
+                opacity: wmConfig.opacity
+            };
+        }
+
+        // Renderiza la marca de agua tanto en las páginas visibles en pantalla como en la capa de impresión PDF
+        function renderWatermarks() {
+            const sheet = document.getElementById('documentContent');
+            const screenLayer = document.getElementById('screenWatermarkLayer');
+            const printImg = document.getElementById('printWatermarkImg');
+            const webkitLayer = document.getElementById('webkitPrintWatermarkLayer');
+            if (!sheet || !screenLayer) return;
+
+            const style = computeWmStyle();
+
+            // 1. Actualizar capa fija de impresión / PDF (Chrome, Android, Edge, Firefox)
+            if (printImg) {
+                printImg.style.height = style.printHeight;
+                printImg.style.width = style.width;
+                printImg.style.top = style.printTop;
+                printImg.style.left = style.printLeft;
+                printImg.style.opacity = style.opacity;
+            }
+
+            // 2. Actualizar capa multi-página para impresión en iPhone / iPad / Safari
+            if (webkitLayer) {
+                const webkitFrag = document.createDocumentFragment();
+                for (let p = 0; p < 8; p++) {
+                    const slot = document.createElement('div');
+                    slot.className = 'wm-webkit-slot';
+
+                    const img = document.createElement('img');
+                    img.className = 'wm-img';
+                    img.src = WATERMARK_URL;
+                    img.alt = '';
+                    img.style.height = style.printHeight;
+                    img.style.width = style.width;
+                    img.style.top = style.printTop;
+                    img.style.left = style.printLeft;
+                    img.style.opacity = style.opacity;
+
+                    slot.appendChild(img);
+                    webkitFrag.appendChild(slot);
+                }
+                webkitLayer.innerHTML = '';
+                webkitLayer.appendChild(webkitFrag);
+            }
+
+            // 3. Renderizar 1 marca de agua por cada página en proporción Carta en la vista del celular/PC
+            const sheetWidth = sheet.clientWidth || 360;
+            const sheetHeight = sheet.scrollHeight || 600;
+            const pageHeight = Math.max(Math.round(sheetWidth * LETTER_RATIO), 420);
+            const numPages = Math.max(1, Math.ceil(sheetHeight / pageHeight));
+
+            const frag = document.createDocumentFragment();
+            for (let i = 0; i < numPages; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'wm-page-slot';
+                slot.style.height = `${pageHeight}px`;
+
+                const img = document.createElement('img');
+                img.className = 'wm-img';
+                img.src = WATERMARK_URL;
+                img.alt = '';
+                img.style.height = style.height;
+                img.style.width = style.width;
+                img.style.top = style.top;
+                img.style.left = style.left;
+                img.style.opacity = style.opacity;
+
+                slot.appendChild(img);
+                frag.appendChild(slot);
+            }
+
+            screenLayer.innerHTML = '';
+            screenLayer.appendChild(frag);
+        }
+
+        // Controles del panel opcional de marca de agua
+        function toggleWmPanel() {
+            const panel = document.getElementById('wmPanel');
+            panel.classList.toggle('hidden');
+            syncWmInputs();
+        }
+
+        function syncWmInputs() {
+            const leftEl = document.getElementById('wmLeftRange');
+            const topEl = document.getElementById('wmTopRange');
+            const sizeEl = document.getElementById('wmSizeRange');
+            const opEl = document.getElementById('wmOpacityRange');
+            if (!leftEl) return;
+
+            leftEl.value = wmConfig.leftPct;
+            topEl.value = wmConfig.topPct;
+            sizeEl.value = wmConfig.heightPct;
+            opEl.value = Math.round(wmConfig.opacity * 100);
+
+            document.getElementById('wmLeftVal').textContent = `${wmConfig.leftPct}%`;
+            document.getElementById('wmTopVal').textContent = `${wmConfig.topPct}%`;
+            document.getElementById('wmSizeVal').textContent = `${wmConfig.heightPct}%`;
+            document.getElementById('wmOpacityVal').textContent = `${Math.round(wmConfig.opacity * 100)}%`;
+        }
+
+        function onWmManualChange() {
+            wmConfig.leftPct = parseFloat(document.getElementById('wmLeftRange').value);
+            wmConfig.topPct = parseFloat(document.getElementById('wmTopRange').value);
+            wmConfig.heightPct = parseFloat(document.getElementById('wmSizeRange').value);
+            wmConfig.opacity = parseFloat(document.getElementById('wmOpacityRange').value) / 100;
+            wmConfig.isCustom = true;
+
+            syncWmInputs();
+            renderWatermarks();
+            try {
+                localStorage.setItem(WM_STORAGE_KEY, JSON.stringify(wmConfig));
+            } catch (e) {}
+        }
+
+        function resetWmAuto() {
+            wmConfig.isCustom = false;
+            wmConfig.leftPct = wmImageMetrics.isHalfCropped ? 0 : 4.2;
+            wmConfig.topPct = 11.5;
+            wmConfig.heightPct = 85;
+            wmConfig.opacity = wmImageMetrics.autoOpacity;
+            try {
+                localStorage.removeItem(WM_STORAGE_KEY);
+            } catch (e) {}
+            syncWmInputs();
+            renderWatermarks();
+            showToast('Marca de agua restaurada al PDF', 'fa-wand-magic-sparkles');
+        }
+
+        // Sincroniza automáticamente el Nombre y NIT del cliente arriba y en la firma inferior
+        function syncClientData() {
+            const topName = document.getElementById('clienteNombreTop');
+            const botName = document.getElementById('clienteNombreBot');
+            const topNit = document.getElementById('clienteNitTop');
+            const botNit = document.getElementById('clienteNitBot');
+
+            if (topName && botName) {
+                botName.innerText = topName.innerText;
+            }
+            if (topNit && botNit) {
+                botNit.innerText = topNit.innerText;
+            }
+        }
+
+        // Agrega rápidamente un nuevo personaje/servicio a la lista
+        function addServiceBullet() {
+            const list = document.getElementById('serviciosList');
+            if (!list) return;
+
+            const newLi = document.createElement('li');
+            newLi.textContent = 'Nuevo personaje o servicio';
+            list.appendChild(newLi);
+
+            // Enfocar y seleccionar el texto del nuevo ítem para escribir de inmediato
+            newLi.focus();
+            const range = document.createRange();
+            range.selectNodeContents(newLi);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+
+            saveToLocal();
+            showToast('Ítem agregado. Escribe el nombre.', 'fa-pen');
+        }
+
+        // Alterna entre modo edición (con guías azules) y vista limpia (como hoja impresa)
+        function togglePreviewMode() {
+            const isPreview = document.body.classList.toggle('preview-mode');
+            const icon = document.getElementById('previewIcon');
+            const label = document.getElementById('previewLabel');
+
+            if (isPreview) {
+                icon.className = 'fa-solid fa-pen-to-square text-amber-600 text-sm';
+                label.textContent = 'Seguir Editando';
+                showToast('Vista previa limpia activada', 'fa-eye');
+            } else {
+                icon.className = 'fa-solid fa-eye text-slate-700 text-sm';
+                label.textContent = 'Vista Limpia';
+                showToast('Guías de edición visibles', 'fa-pen-to-square');
+            }
+        }
+
+        // Exporta/Imprime directamente a PDF usando el motor nativo del celular (iOS/Android)
+        function exportToPDF() {
+            // Quitar foco de cualquier campo activo para ocultar el cursor amarillo
+            if (document.activeElement) {
+                document.activeElement.blur();
+            }
+            saveToLocal();
+            renderWatermarks();
+            showToast('Selecciona "Guardar como PDF"', 'fa-file-pdf');
+            setTimeout(() => {
+                window.print();
+            }, 300);
+        }
+
+        // Copia el texto completo limpio para pegarlo en WhatsApp o Correo
+        function copyDocumentText() {
+            const docElement = document.getElementById('editableDocBody');
+            const textToCopy = docElement.innerText;
+
+            const tempTextarea = document.createElement('textarea');
+            tempTextarea.value = textToCopy;
+            tempTextarea.style.position = 'fixed';
+            tempTextarea.style.opacity = '0';
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+
+            try {
+                document.execCommand('copy');
+                showToast('Cotización copiada para WhatsApp', 'fa-check-circle');
+            } catch (err) {
+                showToast('No se pudo copiar el texto', 'fa-circle-exclamation');
+            }
+
+            document.body.removeChild(tempTextarea);
+        }
+
+        // Guardar borrador automático en el navegador del celular
+        function saveToLocal() {
+            try {
+                const docBody = document.getElementById('editableDocBody');
+                localStorage.setItem(STORAGE_KEY, docBody.innerHTML);
+                updateSaveBadge('Guardado', 'text-emerald-400');
+            } catch (e) {
+                updateSaveBadge('Sin memoria', 'text-red-400');
+            }
+        }
+
+        function updateSaveBadge(text, colorClass) {
+            const badge = document.getElementById('saveStatusBadge');
+            if (!badge) return;
+            badge.className = `text-[11px] sm:text-xs ${colorClass} flex items-center gap-1 truncate`;
+            badge.innerHTML = `<i class="fa-solid fa-check-circle"></i><span>${text}</span>`;
+        }
+
+        // Funciones del modal de restauración
+        function confirmReset() {
+            const modal = document.getElementById('resetModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('resetModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function executeReset() {
+            const docBody = document.getElementById('editableDocBody');
+            docBody.innerHTML = initialDocumentHTML;
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+                localStorage.removeItem(LEGACY_STORAGE_KEY);
+            } catch (e) {}
+            renderWatermarks();
+            closeResetModal();
+            showToast('Documento restaurado al original', 'fa-rotate-left');
+        }
+
+        // Sistema de notificación suave
+        let toastTimer = null;
+        function showToast(msg, iconClass) {
+            const toast = document.getElementById('toastMessage');
+            const toastText = document.getElementById('toastText');
+            const toastIcon = document.getElementById('toastIcon');
+
+            toastText.textContent = msg;
+            toastIcon.className = `fa-solid ${iconClass} text-emerald-400`;
+
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 2400);
+        }
+    </script>
+
+</body></html>
