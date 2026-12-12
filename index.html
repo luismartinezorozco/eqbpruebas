@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="es"><head>
+<html lang="es">
+<head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <title>Cotización Eventos Laly - Editor Móvil</title>
@@ -8,7 +9,7 @@
     <!-- FontAwesome para iconos táctiles limpios -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Google Fonts: Calibri/Carlito/Liberation Sans equivalente para fidelidad de documento Word/PDF -->
-    <link href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
 
     <style>
         /* Estilos base y tipografía idéntica al documento original */
@@ -94,6 +95,7 @@
                 padding: 24px 16px 120px 16px;
             }
         }
+
         /* Tabla de firmas idéntica al PDF, adaptada para celulares pequeños y grandes */
         .signatures-grid {
             display: grid;
@@ -129,6 +131,7 @@
             background-color: #fef9c3 !important;
             box-shadow: 0 0 0 2px #eab308;
             border-bottom-color: transparent;
+            outline: none;
         }
 
         /* Modo Vista Previa limpia (oculta marcas azules antes de exportar) */
@@ -175,6 +178,7 @@
         .doc-list {
             margin: 6px 0 12px 0;
             padding-left: 24px;
+            list-style-type: disc;
         }
 
         .doc-list li {
@@ -317,11 +321,11 @@
             </span>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-            <button onclick="toggleWmPanel()" title="Ajustar marca de agua" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg border border-slate-700 flex items-center gap-1.5 active:scale-95 transition">
+            <button type="button" onclick="toggleWmPanel()" title="Ajustar marca de agua" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg border border-slate-700 flex items-center gap-1.5 active:scale-95 transition">
                 <i class="fa-solid fa-sliders"></i>
                 <span class="hidden sm:inline">Marca</span>
             </button>
-            <button id="btnReset" onclick="confirmReset()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1.5 rounded-lg border border-slate-700 flex items-center gap-1.5 active:scale-95 transition">
+            <button type="button" id="btnReset" onclick="confirmReset()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1.5 rounded-lg border border-slate-700 flex items-center gap-1.5 active:scale-95 transition">
                 <i class="fa-solid fa-rotate-left"></i>
                 <span>Original</span>
             </button>
@@ -332,11 +336,11 @@
     <div id="wmPanel" class="no-print hidden fixed top-14 right-2 left-2 sm:left-auto sm:w-72 z-50 bg-slate-900/95 backdrop-blur-md text-white rounded-2xl p-4 shadow-2xl border border-slate-700">
         <div class="flex items-center justify-between mb-3">
             <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Ajuste de Marca de Agua</span>
-            <button onclick="toggleWmPanel()" class="text-slate-400 hover:text-white px-1"><i class="fa-solid fa-xmark"></i></button>
+            <button type="button" onclick="toggleWmPanel()" class="text-slate-400 hover:text-white px-1"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="space-y-3 text-xs">
             <div>
-                <div class="flex justify-between mb-1"><span>Posición Horizontal</span><span id="wmLeftVal">4%</span></div>
+                <div class="flex justify-between mb-1"><span>Posición Horizontal</span><span id="wmLeftVal">4.2%</span></div>
                 <input id="wmLeftRange" type="range" min="-35" max="35" step="0.5" class="w-full accent-amber-500" oninput="onWmManualChange()">
             </div>
             <div>
@@ -351,7 +355,7 @@
                 <div class="flex justify-between mb-1"><span>Intensidad</span><span id="wmOpacityVal">26%</span></div>
                 <input id="wmOpacityRange" type="range" min="5" max="100" step="1" class="w-full accent-amber-500" oninput="onWmManualChange()">
             </div>
-            <button onclick="resetWmAuto()" class="w-full mt-1 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-200 border border-slate-700 active:scale-95">
+            <button type="button" onclick="resetWmAuto()" class="w-full mt-1 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-200 border border-slate-700 active:scale-95">
                 Restaurar posición automática del PDF
             </button>
         </div>
@@ -364,13 +368,13 @@
     </div>
 
     <!-- Modal de Confirmación Personalizado (Sin usar window.confirm) -->
-    <div id="resetModal" class="no-print fixed inset-0 z-50 bg-black/60 backdrop-blur-xs items-center justify-center p-4 hidden">
+    <div id="resetModal" class="no-print fixed inset-0 z-50 bg-black/60 backdrop-blur-sm items-center justify-center p-4 hidden">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl">
             <h3 class="text-base font-bold text-slate-900 mb-1">¿Restaurar documento original?</h3>
             <p class="text-sm text-slate-600 mb-4">Se volverá al texto exacto del PDF base que enviaste.</p>
             <div class="flex justify-end gap-2">
-                <button onclick="closeResetModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-xl active:scale-95">Cancelar</button>
-                <button onclick="executeReset()" class="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-xl active:scale-95">Sí, restaurar</button>
+                <button type="button" onclick="closeResetModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-xl active:scale-95">Cancelar</button>
+                <button type="button" onclick="executeReset()" class="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-xl active:scale-95">Sí, restaurar</button>
             </div>
         </div>
     </div>
@@ -425,7 +429,8 @@
             <!-- LISTA DE PERSONAJES / SERVICIOS EDITABLE -->
             <ul id="serviciosList" class="doc-list editable-block" contenteditable="true">
                 <li>Donal</li>
-                <li>Daisy</li></ul>
+                <li>Daisy</li>
+            </ul>
 
             <p class="doc-p" style="margin-top: 10px; margin-bottom: 4px;" contenteditable="true"><strong>COORDINACIÓN Y CONSIDERACIONES ESPECIALES:</strong></p>
 
@@ -509,25 +514,25 @@
     <nav class="no-print fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 sm:px-3 py-2 shadow-[0_-4px_15px_rgba(0,0,0,0.08)]" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));">
         <div class="max-w-xl mx-auto flex items-center justify-between gap-1.5 sm:gap-2">
             <!-- Botón Agregar Viñeta / Personaje rápido -->
-            <button onclick="addServiceBullet()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-[11px] sm:text-xs py-2.5 px-1.5 rounded-xl flex flex-col items-center justify-center gap-1 active:scale-95 transition">
+            <button type="button" onclick="addServiceBullet()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-[11px] sm:text-xs py-2.5 px-1.5 rounded-xl flex flex-col items-center justify-center gap-1 active:scale-95 transition">
                 <i class="fa-solid fa-plus text-blue-600 text-sm"></i>
                 <span class="truncate max-w-full">+ Ítem</span>
             </button>
 
             <!-- Botón Alternar Vista Previa Limpia -->
-            <button id="btnPreviewToggle" onclick="togglePreviewMode()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-[11px] sm:text-xs py-2.5 px-1.5 rounded-xl flex flex-col items-center justify-center gap-1 active:scale-95 transition">
+            <button type="button" id="btnPreviewToggle" onclick="togglePreviewMode()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-[11px] sm:text-xs py-2.5 px-1.5 rounded-xl flex flex-col items-center justify-center gap-1 active:scale-95 transition">
                 <i id="previewIcon" class="fa-solid fa-eye text-slate-700 text-sm"></i>
                 <span id="previewLabel" class="truncate max-w-full">Vista Limpia</span>
             </button>
 
             <!-- Botón Copiar Texto para WhatsApp -->
-            <button onclick="copyDocumentText()" class="flex-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-[11px] sm:text-xs py-2.5 px-1.5 rounded-xl flex flex-col items-center justify-center gap-1 active:scale-95 transition">
+            <button type="button" onclick="copyDocumentText()" class="flex-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-[11px] sm:text-xs py-2.5 px-1.5 rounded-xl flex flex-col items-center justify-center gap-1 active:scale-95 transition">
                 <i class="fa-brands fa-whatsapp text-emerald-600 text-sm"></i>
                 <span class="truncate max-w-full">Copiar</span>
             </button>
 
             <!-- Botón Principal: Guardar como PDF / Imprimir -->
-            <button onclick="exportToPDF()" class="flex-[1.35] bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] sm:text-xs py-2.5 px-2.5 rounded-xl shadow-md shadow-blue-600/25 flex flex-col items-center justify-center gap-1 active:scale-95 transition">
+            <button type="button" onclick="exportToPDF()" class="flex-[1.35] bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] sm:text-xs py-2.5 px-2.5 rounded-xl shadow-md shadow-blue-600/25 flex flex-col items-center justify-center gap-1 active:scale-95 transition">
                 <i class="fa-solid fa-file-pdf text-sm"></i>
                 <span class="truncate max-w-full">Guardar PDF</span>
             </button>
@@ -698,6 +703,7 @@
                     let visibleCount = 0;
                     let alphaSum = 0;
                     let lumSum = 0;
+                    const colLeftRows = new Set();
 
                     for (let y = 0; y < ch; y++) {
                         for (let x = 0; x < cw; x++) {
@@ -719,6 +725,75 @@
                             }
                         }
                     }
+
+                    if (visibleCount > 20 && maxX > minX && maxY > minY) {
+                        analyzedPixels = true;
+                        wmImageMetrics.minX = minX / cw;
+                        wmImageMetrics.maxX = (maxX + 1) / cw;
+                        wmImageMetrics.minY = minY / ch;
+                        wmImageMetrics.maxY = (maxY + 1) / ch;
+
+                        // Verificar si el borde izquierdo visible está cortado verticalmente (media paleta)
+                        for (let y = minY; y <= maxY; y++) {
+                            for (let x = minX; x <= Math.min(minX + 1, maxX); x++) {
+                                const idx = (y * cw + x) * 4;
+                                const a = data[idx + 3];
+                                const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+                                if (a > 12 && !(r > 248 && g > 248 && b > 248)) {
+                                    colLeftRows.add(y);
+                                }
+                            }
+                        }
+
+                        const visHeightPx = Math.max(1, maxY - minY + 1);
+                        const visWidthPx = Math.max(1, maxX - minX + 1);
+                        const visRatio = (visWidthPx / visHeightPx) * ((img.naturalWidth / cw) / (img.naturalHeight / ch));
+                        const leftEdgeCoverage = colLeftRows.size / visHeightPx;
+
+                        wmImageMetrics.isHalfCropped = (leftEdgeCoverage > 0.28) || (visRatio < 0.42);
+
+                        // Ajustar opacidad automática según si la imagen original ya viene suave/translúcida
+                        const avgAlpha = alphaSum / visibleCount;
+                        const avgLum = lumSum / visibleCount;
+                        if (avgAlpha < 0.55 || avgLum > 225) {
+                            wmImageMetrics.autoOpacity = 0.85;
+                        } else {
+                            wmImageMetrics.autoOpacity = 0.26;
+                        }
+                    }
+                } catch (err) {
+                    analyzedPixels = false;
+                }
+            }
+
+            if (!analyzedPixels) {
+                wmImageMetrics.isHalfCropped = wmImageMetrics.natRatio < 0.42;
+                wmImageMetrics.autoOpacity = 0.26;
+            }
+
+            if (!wmConfig.isCustom) {
+                wmConfig.leftPct = wmImageMetrics.isHalfCropped ? 0 : 4.2;
+                wmConfig.opacity = wmImageMetrics.autoOpacity;
+            }
+
+            syncWmInputs();
+            renderWatermarks();
+        }
+
+        // Calcula coordenadas y tamaños exactos en pantalla (%) y en impresión Carta (cm)
+        function computeWmStyle() {
+            const visH = Math.max(0.15, wmImageMetrics.maxY - wmImageMetrics.minY);
+            const imgHeightPct = wmConfig.heightPct / visH;
+            const imgWidthPct = imgHeightPct * wmImageMetrics.natRatio * LETTER_RATIO;
+            const imgTopPct = wmConfig.topPct - (wmImageMetrics.minY * imgHeightPct);
+
+            let imgLeftPct;
+            if (wmImageMetrics.isHalfCropped) {
+                imgLeftPct = wmConfig.leftPct - (wmImageMetrics.minX * imgWidthPct);
+            } else {
+                const visCenterX = (wmImageMetrics.minX + wmImageMetrics.maxX) / 2;
+                imgLeftPct = wmConfig.leftPct - (visCenterX * imgWidthPct);
+            }
 
             // Conversión exacta a centímetros dentro del área imprimible (@page margin: 1.2cm 1.8cm 0.8cm 0cm)
             const printHeightCm = (imgHeightPct / 100) * PRINT_PAGE_H_CM;
@@ -813,6 +888,7 @@
         // Controles del panel opcional de marca de agua
         function toggleWmPanel() {
             const panel = document.getElementById('wmPanel');
+            if (!panel) return;
             panel.classList.toggle('hidden');
             syncWmInputs();
         }
@@ -887,8 +963,9 @@
             newLi.textContent = 'Nuevo personaje o servicio';
             list.appendChild(newLi);
 
-            // Enfocar y seleccionar el texto del nuevo ítem para escribir de inmediato
-            newLi.focus();
+            // Enfocar la lista editable y seleccionar el texto del nuevo ítem para escribir de inmediato en el celular
+            list.focus();
+            newLi.scrollIntoView({ behavior: 'smooth', block: 'center' });
             const range = document.createRange();
             range.selectNodeContents(newLi);
             const sel = window.getSelection();
@@ -896,6 +973,7 @@
             sel.addRange(range);
 
             saveToLocal();
+            renderWatermarks();
             showToast('Ítem agregado. Escribe el nombre.', 'fa-pen');
         }
 
@@ -919,7 +997,7 @@
         // Exporta/Imprime directamente a PDF usando el motor nativo del celular (iOS/Android)
         function exportToPDF() {
             // Quitar foco de cualquier campo activo para ocultar el cursor amarillo
-            if (document.activeElement) {
+            if (document.activeElement && typeof document.activeElement.blur === 'function') {
                 document.activeElement.blur();
             }
             saveToLocal();
@@ -933,29 +1011,43 @@
         // Copia el texto completo limpio para pegarlo en WhatsApp o Correo
         function copyDocumentText() {
             const docElement = document.getElementById('editableDocBody');
+            if (!docElement) return;
             const textToCopy = docElement.innerText;
 
-            const tempTextarea = document.createElement('textarea');
-            tempTextarea.value = textToCopy;
-            tempTextarea.style.position = 'fixed';
-            tempTextarea.style.opacity = '0';
-            document.body.appendChild(tempTextarea);
-            tempTextarea.select();
+            const fallbackCopy = () => {
+                const tempTextarea = document.createElement('textarea');
+                tempTextarea.value = textToCopy;
+                tempTextarea.setAttribute('readonly', '');
+                tempTextarea.style.position = 'fixed';
+                tempTextarea.style.opacity = '0';
+                document.body.appendChild(tempTextarea);
+                tempTextarea.select();
+                tempTextarea.setSelectionRange(0, textToCopy.length);
 
-            try {
-                document.execCommand('copy');
-                showToast('Cotización copiada para WhatsApp', 'fa-check-circle');
-            } catch (err) {
-                showToast('No se pudo copiar el texto', 'fa-circle-exclamation');
+                try {
+                    const ok = document.execCommand('copy');
+                    showToast(ok ? 'Cotización copiada para WhatsApp' : 'No se pudo copiar el texto', ok ? 'fa-check-circle' : 'fa-circle-exclamation');
+                } catch (err) {
+                    showToast('No se pudo copiar el texto', 'fa-circle-exclamation');
+                }
+
+                document.body.removeChild(tempTextarea);
+            };
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(textToCopy)
+                    .then(() => showToast('Cotización copiada para WhatsApp', 'fa-check-circle'))
+                    .catch(fallbackCopy);
+            } else {
+                fallbackCopy();
             }
-
-            document.body.removeChild(tempTextarea);
         }
 
         // Guardar borrador automático en el navegador del celular
         function saveToLocal() {
             try {
                 const docBody = document.getElementById('editableDocBody');
+                if (!docBody) return;
                 localStorage.setItem(STORAGE_KEY, docBody.innerHTML);
                 updateSaveBadge('Guardado', 'text-emerald-400');
             } catch (e) {
@@ -973,19 +1065,23 @@
         // Funciones del modal de restauración
         function confirmReset() {
             const modal = document.getElementById('resetModal');
+            if (!modal) return;
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
 
         function closeResetModal() {
             const modal = document.getElementById('resetModal');
+            if (!modal) return;
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }
 
         function executeReset() {
             const docBody = document.getElementById('editableDocBody');
-            docBody.innerHTML = initialDocumentHTML;
+            if (docBody) {
+                docBody.innerHTML = initialDocumentHTML;
+            }
             try {
                 localStorage.removeItem(STORAGE_KEY);
                 localStorage.removeItem(LEGACY_STORAGE_KEY);
@@ -1001,6 +1097,7 @@
             const toast = document.getElementById('toastMessage');
             const toastText = document.getElementById('toastText');
             const toastIcon = document.getElementById('toastIcon');
+            if (!toast || !toastText || !toastIcon) return;
 
             toastText.textContent = msg;
             toastIcon.className = `fa-solid ${iconClass} text-emerald-400`;
@@ -1015,5 +1112,5 @@
             }, 2400);
         }
     </script>
-
-</body></html>
+</body>
+</html>
