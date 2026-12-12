@@ -522,6 +522,17 @@
                 <div class="flex justify-between mb-1"><span>Intensidad</span><span id="wmOpacityVal">10%</span></div>
                 <input id="wmOpacityRange" type="range" min="4" max="45" step="1" class="w-full accent-amber-500" oninput="onWmManualChange()">
             </div>
+            <div class="pt-1 border-t border-slate-700/80 space-y-2">
+                <div id="wmSourceStatus" class="text-[11px] text-slate-300 flex items-center gap-1.5">
+                    <i class="fa-solid fa-circle-notch fa-spin text-amber-400"></i>
+                    <span>Cargando imagen original para PDF...</span>
+                </div>
+                <label class="w-full py-2 px-3 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-200 border border-slate-700 flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition">
+                    <i class="fa-solid fa-image text-amber-400"></i>
+                    <span>Usar imagen desde mi galería</span>
+                    <input id="wmFileInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="onCustomWatermarkSelected(event)">
+                </label>
+            </div>
             <button type="button" onclick="resetWmAuto()" class="w-full mt-1 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-200 border border-slate-700 active:scale-95">
                 Restaurar estilo formal centrado
             </button>
@@ -820,6 +831,8 @@
         const STORAGE_KEY = 'eventos_laly_cotizacion_v5';
         const PREV_STORAGE_KEY = 'eventos_laly_cotizacion_v4';
         const WM_STORAGE_KEY = 'eventos_laly_wm_config_v3';
+        const WM_CACHE_KEY = 'eventos_laly_wm_img_cache_v1';
+        const WM_CUSTOM_IMG_KEY = 'eventos_laly_wm_custom_img_v1';
         const TITLE_STORAGE_KEY = 'eventos_laly_pdf_title_v1';
         const WATERMARK_URL = 'https://www.image2url.com/r2/default/images/1797024058820-20fa8eec-2f63-4f63-af39-258e3e10444f.png';
         const LETTER_RATIO = 11 / 8.5;
@@ -846,7 +859,9 @@
         let lastPdfBlob = null;
         let lastPdfUrl = null;
         let lastPdfFilename = 'Cotizacion Eventos Laly.pdf';
-        let cachedRemoteWmImage = null; // Cachea la imagen externa si el servidor permite CORS
+        let activeWatermarkSrc = WATERMARK_URL;
+        let cachedWmImageObj = null; // Imagen real (original o galería) lista para estampar en PDF sin bloqueo CORS
+        let wmPrefetchPromise = null;
 
         // Registro de últimos valores del cliente para sincronizar sin romper el cursor en móvil
         let lastClientState = {
@@ -923,6 +938,7 @@
 
             syncPdfTitleUI();
             syncWmInputs();
+            initWatermarkImageSources();
             renderWatermarks();
 
             // Autoguardado inmediato y sincronización del cliente al editar cualquier texto
@@ -1328,6 +1344,9 @@
             // 1. Capa fija de impresión / PDF (Chrome, Android, Edge, Firefox)
             if (printLayer && printImg) {
                 printLayer.className = `watermark-print-layer ${style.slotClass}`;
+                if (printImg.src !== activeWatermarkSrc) {
+                    printImg.src = activeWatermarkSrc;
+                }
                 printImg.style.width = style.printWidth;
                 printImg.style.maxHeight = style.printMaxHeight;
                 printImg.style.height = 'auto';
@@ -1344,7 +1363,7 @@
 
                         const img = document.createElement('img');
                         img.className = 'wm-img';
-                        img.src = WATERMARK_URL;
+                        img.src = activeWatermarkSrc;
                         img.alt = '';
                         img.style.width = style.printWidth;
                         img.style.maxHeight = style.printMaxHeight;
@@ -1375,7 +1394,7 @@
 
                 const img = document.createElement('img');
                 img.className = 'wm-img';
-                img.src = WATERMARK_URL;
+                img.src = activeWatermarkSrc;
                 img.alt = '';
                 img.style.width = style.screenWidth;
                 img.style.maxHeight = style.screenMaxHeight;
@@ -1448,52 +1467,285 @@
 
         function resetWmAuto() {
             wmConfig = { ...WM_PRESETS.center };
+            try {
+                localStorage.removeItem(WM_CUSTOM_IMG_KEY);
+            } catch (e) {}
+            activeWatermarkSrc = WATERMARK_URL;
+            cachedWmImageObj = null;
+            wmPrefetchPromise = null;
             saveWmConfig();
             syncWmInputs();
+            initWatermarkImageSources();
             renderWatermarks();
-            showToast('Marca de agua centrada restaurada', 'fa-sliders');
+            showToast('Marca de agua original restaurada', 'fa-sliders');
         }
 
         // =========================================================
         // MOTOR DE GENERACIÓN DE PDF REAL (jsPDF + MARCA DE AGUA)
         // =========================================================
 
-        // Intenta cargar la imagen externa de marca de agua con CORS y tiempo límite seguro
-        function loadRemoteWatermarkImage() {
-            if (cachedRemoteWmImage) return Promise.resolve(cachedRemoteWmImage);
+        // Actualiza el indicador de estado de la imagen en el panel de Marca de Agua
+        function setWmSourceStatus(text, isReady, isError = false) {
+            const el = document.getElementById('wmSourceStatus');
+            if (!el) return;
+            if (isReady) {
+                el.innerHTML = `<i class="fa-solid fa-check-circle text-emerald-400"></i><span class="text-emerald-300">${text}</span>`;
+            } else if (isError) {
+                el.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-400"></i><span class="text-amber-200">${text}</span>`;
+            } else {
+                el.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-amber-400"></i><span>${text}</span>`;
+            }
+        }
+
+        // Convierte un DataURL local en objeto Image verificado para estampar en canvas/PDF
+        function decodeDataUrlToImage(dataUrl) {
             return new Promise((resolve) => {
-                let settled = false;
-                const done = (val) => {
-                    if (!settled) {
-                        settled = true;
-                        resolve(val);
-                    }
-                };
-                const timer = setTimeout(() => done(null), 3500);
+                if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
+                    resolve(null);
+                    return;
+                }
                 const img = new Image();
-                img.crossOrigin = 'anonymous';
                 img.onload = () => {
-                    clearTimeout(timer);
-                    try {
-                        // Verifica que el canvas no quede contaminado por CORS
-                        const testCanvas = document.createElement('canvas');
-                        testCanvas.width = 4;
-                        testCanvas.height = 4;
-                        const tctx = testCanvas.getContext('2d');
-                        tctx.drawImage(img, 0, 0, 4, 4);
-                        testCanvas.toDataURL('image/png');
-                        cachedRemoteWmImage = img;
-                        done(img);
-                    } catch (e) {
-                        done(null);
+                    if (img.naturalWidth > 10 && img.naturalHeight > 10) {
+                        resolve(img);
+                    } else {
+                        resolve(null);
                     }
                 };
-                img.onerror = () => {
-                    clearTimeout(timer);
-                    done(null);
-                };
-                img.src = WATERMARK_URL;
+                img.onerror = () => resolve(null);
+                img.src = dataUrl;
             });
+        }
+
+        // Normaliza cualquier imagen descargada a un PNG limpio y ligero en base64 (apto para caché local)
+        function imageToCleanPngDataUrl(img, maxSide = 900) {
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+            canvas.width = Math.max(32, Math.round(img.naturalWidth * scale));
+            canvas.height = Math.max(32, Math.round(img.naturalHeight * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            return canvas.toDataURL('image/png');
+        }
+
+        // Descarga una URL vía fetch CORS (sin contaminar canvas) y la convierte en imagen válida
+        async function fetchImageSafeForPdf(url, timeoutMs = 5500) {
+            const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = setTimeout(() => {
+                if (controller) controller.abort();
+            }, timeoutMs);
+
+            let objectUrl = null;
+            try {
+                const res = await fetch(url, {
+                    mode: 'cors',
+                    cache: 'no-store',
+                    signal: controller ? controller.signal : undefined
+                });
+                if (!res.ok) return null;
+
+                const blob = await res.blob();
+                if (!blob || blob.size < 200) return null;
+                if (blob.type && (blob.type.startsWith('text/') || blob.type.includes('json') || blob.type.includes('html'))) {
+                    return null;
+                }
+
+                objectUrl = URL.createObjectURL(blob);
+                const img = await new Promise((resolve) => {
+                    const el = new Image();
+                    el.onload = () => resolve(el.naturalWidth > 10 && el.naturalHeight > 10 ? el : null);
+                    el.onerror = () => resolve(null);
+                    el.src = objectUrl;
+                });
+                if (!img) return null;
+
+                const cleanDataUrl = imageToCleanPngDataUrl(img, 900);
+                const cleanImg = await decodeDataUrlToImage(cleanDataUrl);
+                if (!cleanImg) return null;
+                return { img: cleanImg, dataUrl: cleanDataUrl };
+            } catch (e) {
+                return null;
+            } finally {
+                clearTimeout(timer);
+                if (objectUrl) URL.revokeObjectURL(objectUrl);
+            }
+        }
+
+        // Devuelve el primer resultado válido entre varias promesas en paralelo (compatible con iOS antiguos)
+        function firstValidPromise(promises) {
+            return new Promise((resolve) => {
+                let pending = promises.length;
+                let settled = false;
+                if (pending === 0) {
+                    resolve(null);
+                    return;
+                }
+                promises.forEach((p) => {
+                    Promise.resolve(p).then((val) => {
+                        if (!settled && val) {
+                            settled = true;
+                            resolve(val);
+                            return;
+                        }
+                        pending -= 1;
+                        if (!settled && pending === 0) {
+                            resolve(null);
+                        }
+                    }).catch(() => {
+                        pending -= 1;
+                        if (!settled && pending === 0) {
+                            resolve(null);
+                        }
+                    });
+                });
+            });
+        }
+
+        // Inicializa la imagen de marca de agua (galería personalizada, caché local o descarga en segundo plano)
+        function initWatermarkImageSources() {
+            // 1. Si el usuario eligió una imagen desde su galería
+            try {
+                const customDataUrl = localStorage.getItem(WM_CUSTOM_IMG_KEY);
+                if (customDataUrl && customDataUrl.startsWith('data:image/')) {
+                    activeWatermarkSrc = customDataUrl;
+                    decodeDataUrlToImage(customDataUrl).then((img) => {
+                        if (img) {
+                            cachedWmImageObj = img;
+                            setWmSourceStatus('Imagen de tu galería lista para PDF', true);
+                        }
+                    });
+                    return;
+                }
+            } catch (e) {}
+
+            // 2. Si la imagen original ya fue guardada en caché local sin CORS
+            try {
+                const rawCache = localStorage.getItem(WM_CACHE_KEY);
+                if (rawCache) {
+                    const parsed = JSON.parse(rawCache);
+                    if (parsed && parsed.url === WATERMARK_URL && parsed.dataUrl && parsed.dataUrl.startsWith('data:image/')) {
+                        activeWatermarkSrc = parsed.dataUrl;
+                        decodeDataUrlToImage(parsed.dataUrl).then((img) => {
+                            if (img) {
+                                cachedWmImageObj = img;
+                                setWmSourceStatus('Imagen original lista para PDF', true);
+                                renderWatermarks();
+                            }
+                        });
+                        return;
+                    }
+                }
+            } catch (e) {}
+
+            // 3. Precargar la imagen original en segundo plano con soporte CORS para tenerla lista al exportar
+            activeWatermarkSrc = WATERMARK_URL;
+            setWmSourceStatus('Preparando imagen original para PDF...', false);
+            loadRemoteWatermarkImage();
+        }
+
+        // Permite al usuario cargar manualmente el PNG desde su teléfono si lo prefiere
+        function onCustomWatermarkSelected(event) {
+            const file = event && event.target && event.target.files ? event.target.files[0] : null;
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                const rawDataUrl = e && e.target ? e.target.result : null;
+                const decoded = await decodeDataUrlToImage(rawDataUrl);
+                if (!decoded) {
+                    showToast('No se pudo leer esa imagen', 'fa-circle-exclamation');
+                    return;
+                }
+                const cleanDataUrl = imageToCleanPngDataUrl(decoded, 900);
+                const cleanImg = await decodeDataUrlToImage(cleanDataUrl);
+                if (!cleanImg) return;
+
+                cachedWmImageObj = cleanImg;
+                activeWatermarkSrc = cleanDataUrl;
+                wmPrefetchPromise = null;
+                try {
+                    localStorage.setItem(WM_CUSTOM_IMG_KEY, cleanDataUrl);
+                } catch (err) {}
+
+                setWmSourceStatus('Imagen de tu galería lista para PDF', true);
+                renderWatermarks();
+                showToast('Marca de agua actualizada', 'fa-image');
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        // Carga la imagen REAL de marca de agua superando bloqueos CORS del servidor de origen
+        function loadRemoteWatermarkImage() {
+            if (cachedWmImageObj) return Promise.resolve(cachedWmImageObj);
+            if (wmPrefetchPromise) return wmPrefetchPromise;
+
+            wmPrefetchPromise = (async () => {
+                // Primero revisar si ya está en localStorage (personalizada o cacheada)
+                try {
+                    const customDataUrl = localStorage.getItem(WM_CUSTOM_IMG_KEY);
+                    if (customDataUrl && customDataUrl.startsWith('data:image/')) {
+                        const customImg = await decodeDataUrlToImage(customDataUrl);
+                        if (customImg) {
+                            cachedWmImageObj = customImg;
+                            activeWatermarkSrc = customDataUrl;
+                            setWmSourceStatus('Imagen de tu galería lista para PDF', true);
+                            return customImg;
+                        }
+                    }
+                    const rawCache = localStorage.getItem(WM_CACHE_KEY);
+                    if (rawCache) {
+                        const parsed = JSON.parse(rawCache);
+                        if (parsed && parsed.url === WATERMARK_URL && parsed.dataUrl) {
+                            const cachedImg = await decodeDataUrlToImage(parsed.dataUrl);
+                            if (cachedImg) {
+                                cachedWmImageObj = cachedImg;
+                                activeWatermarkSrc = parsed.dataUrl;
+                                setWmSourceStatus('Imagen original lista para PDF', true);
+                                return cachedImg;
+                            }
+                        }
+                    }
+                } catch (e) {}
+
+                // Paso 1: Intentar descarga directa con cache-buster (evita conflicto de caché sin CORS del <img>)
+                const directBustUrl = `${WATERMARK_URL}${WATERMARK_URL.includes('?') ? '&' : '?'}cors_cb=${Date.now()}`;
+                let result = await fetchImageSafeForPdf(directBustUrl, 3000);
+
+                // Paso 2: Si el servidor de origen bloquea CORS, obtener exactamente el mismo PNG vía proxies CORS de imagen
+                if (!result) {
+                    const strippedUrl = WATERMARK_URL.replace(/^https?:\/\//i, '');
+                    const proxyCandidates = [
+                        `https://wsrv.nl/?url=${encodeURIComponent(strippedUrl)}&output=png`,
+                        `https://images.weserv.nl/?url=${encodeURIComponent(strippedUrl)}&output=png`,
+                        `https://corsproxy.io/?url=${encodeURIComponent(WATERMARK_URL)}`,
+                        `https://api.allorigins.win/raw?url=${encodeURIComponent(WATERMARK_URL)}`
+                    ];
+                    result = await firstValidPromise(proxyCandidates.map((u) => fetchImageSafeForPdf(u, 6500)));
+                }
+
+                if (result && result.img) {
+                    cachedWmImageObj = result.img;
+                    activeWatermarkSrc = result.dataUrl;
+                    try {
+                        localStorage.setItem(WM_CACHE_KEY, JSON.stringify({
+                            url: WATERMARK_URL,
+                            dataUrl: result.dataUrl
+                        }));
+                    } catch (e) {}
+                    setWmSourceStatus('Imagen original lista para PDF', true);
+                    renderWatermarks();
+                    return result.img;
+                }
+
+                // Permitir reintentar luego si falló por falta temporal de internet
+                wmPrefetchPromise = null;
+                setWmSourceStatus('Sin acceso CORS: sube tu PNG desde galería', false, true);
+                return null;
+            })();
+
+            return wmPrefetchPromise;
         }
 
         // Respaldo vectorial fiel de la paleta Eventos Laly si el servidor bloquea CORS
@@ -1576,7 +1828,8 @@
 
             return {
                 dataUrl: canvas.toDataURL('image/png'),
-                ratio: canvas.height / canvas.width
+                ratio: canvas.height / canvas.width,
+                usedFallback: !(remoteImg && remoteImg.naturalWidth > 0 && remoteImg.naturalHeight > 0)
             };
         }
 
@@ -1761,6 +2014,9 @@
             });
 
             const wmAsset = await buildWatermarkPdfAsset(wmConfig.opacity);
+            if (wmAsset && wmAsset.usedFallback) {
+                showToast('Sin red para imagen original; usa Marca > Galería', 'fa-triangle-exclamation');
+            }
 
             const PAGE_W = 215.9;
             const PAGE_H = 279.4;
