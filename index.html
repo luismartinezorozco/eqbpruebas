@@ -8,6 +8,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- FontAwesome para iconos táctiles -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- jsPDF para generar PDF real multi-página con marca de agua garantizada en cada página válida -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <!-- Fuente Carlito (equivalente métrico a Calibri para fidelidad de documento Word/PDF) -->
     <link href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
 
@@ -499,19 +501,11 @@
         </div>
         <div class="space-y-3 text-xs">
             <div>
-                <span class="block text-slate-300 mb-1.5">Posición en cada hoja</span>
-                <div class="grid grid-cols-3 gap-1.5">
-                    <button type="button" id="wmBtnCenter" onclick="setWmPlacement('center')" class="py-1.5 px-1 rounded-lg border text-[11px] font-medium transition active:scale-95">Centrada</button>
-                    <button type="button" id="wmBtnCorner" onclick="setWmPlacement('corner')" class="py-1.5 px-1 rounded-lg border text-[11px] font-medium transition active:scale-95">Esquina Sup.</button>
-                    <button type="button" id="wmBtnLeft" onclick="setWmPlacement('left')" class="py-1.5 px-1 rounded-lg border text-[11px] font-medium transition active:scale-95">Izquierda</button>
-                </div>
-            </div>
-            <div>
-                <div class="flex justify-between mb-1"><span>Tamaño</span><span id="wmSizeVal">46%</span></div>
+                <div class="flex justify-between mb-1"><span>Tamaño</span><span id="wmSizeVal">44%</span></div>
                 <input id="wmSizeRange" type="range" min="14" max="75" step="1" class="w-full accent-amber-500" oninput="onWmManualChange()">
             </div>
             <div>
-                <div class="flex justify-between mb-1"><span>Intensidad</span><span id="wmOpacityVal">12%</span></div>
+                <div class="flex justify-between mb-1"><span>Intensidad</span><span id="wmOpacityVal">10%</span></div>
                 <input id="wmOpacityRange" type="range" min="4" max="45" step="1" class="w-full accent-amber-500" oninput="onWmManualChange()">
             </div>
             <button type="button" onclick="resetWmAuto()" class="w-full mt-1 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-200 border border-slate-700 active:scale-95">
@@ -534,6 +528,47 @@
             <div class="flex justify-end gap-2">
                 <button type="button" onclick="closeResetModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-xl active:scale-95">Cancelar</button>
                 <button type="button" onclick="executeReset()" class="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-xl active:scale-95">Sí, restaurar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de PDF Listo (Descarga, Compartir por WhatsApp/Archivos y Vista Previa sin URL) -->
+    <div id="pdfReadyModal" class="no-print fixed inset-0 z-50 bg-black/60 backdrop-blur-sm items-end sm:items-center justify-center p-3 sm:p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200">
+            <div class="flex items-start justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-file-pdf text-lg"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 class="text-base font-bold text-slate-900 leading-tight">PDF generado con éxito</h3>
+                        <p id="pdfReadyMeta" class="text-xs text-slate-500 mt-0.5">3 páginas válidas • Marca de agua en todas</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closePdfReadyModal()" class="text-slate-400 hover:text-slate-700 p-1">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+
+            <div id="pdfReadyName" class="text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 mb-4 truncate font-medium">
+                Cotizacion_Eventos_Laly.pdf
+            </div>
+
+            <div class="space-y-2">
+                <button type="button" id="btnSharePdfFile" onclick="shareGeneratedPdf()" class="hidden w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 active:scale-95 transition">
+                    <i class="fa-solid fa-share-nodes"></i>
+                    <span>Enviar / Guardar en Archivos</span>
+                </button>
+
+                <button type="button" onclick="downloadGeneratedPdf()" class="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md shadow-blue-600/20 active:scale-95 transition">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Descargar archivo PDF</span>
+                </button>
+
+                <button type="button" onclick="openGeneratedPdfPreview()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm flex items-center justify-center gap-2 active:scale-95 transition">
+                    <i class="fa-solid fa-eye"></i>
+                    <span>Ver PDF página por página</span>
+                </button>
             </div>
         </div>
     </div>
@@ -716,9 +751,9 @@
             </button>
 
             <!-- Botón Principal: Guardar PDF -->
-            <button type="button" onclick="exportToPDF()" class="flex-[1.35] bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] sm:text-xs py-2.5 px-2.5 rounded-xl shadow-md shadow-blue-600/25 flex flex-col items-center justify-center gap-1 active:scale-95 transition">
-                <i class="fa-solid fa-file-pdf text-sm"></i>
-                <span class="truncate max-w-full">Guardar PDF</span>
+            <button type="button" id="btnExportPdf" onclick="exportToPDF()" class="flex-[1.35] bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] sm:text-xs py-2.5 px-2.5 rounded-xl shadow-md shadow-blue-600/25 flex flex-col items-center justify-center gap-1 active:scale-95 transition">
+                <i id="btnExportIcon" class="fa-solid fa-file-pdf text-sm"></i>
+                <span id="btnExportLabel" class="truncate max-w-full">Guardar PDF</span>
             </button>
         </div>
     </nav>
@@ -726,13 +761,13 @@
     <script>
         const STORAGE_KEY = 'eventos_laly_cotizacion_v5';
         const PREV_STORAGE_KEY = 'eventos_laly_cotizacion_v4';
-        const WM_STORAGE_KEY = 'eventos_laly_wm_config_v2';
+        const WM_STORAGE_KEY = 'eventos_laly_wm_config_v3';
         const WATERMARK_URL = 'https://www.image2url.com/r2/default/images/1797024058820-20fa8eec-2f63-4f63-af39-258e3e10444f.png';
         const LETTER_RATIO = 11 / 8.5;
         const PRINT_PAGE_W_CM = 21.59;
         const DEFAULT_DOC_TITLE = 'Cotización Eventos Laly';
 
-        // Detecta Safari / iOS (WebKit) para habilitar el respaldo multi-página de marca de agua
+        // Detecta Safari / iOS (WebKit) para respaldo de impresión del navegador
         const uaStr = navigator.userAgent || '';
         const isIOSDevice = /iPad|iPhone|iPod/.test(uaStr) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
         const isDesktopSafari = /^((?!chrome|android|crios|fxios|edgios).)*safari/i.test(uaStr);
@@ -743,11 +778,17 @@
         let resizeTimeout = null;
         let toastTimeout = null;
 
+        // Estado del último PDF real generado en memoria
+        let lastPdfBlob = null;
+        let lastPdfUrl = null;
+        let lastPdfFilename = 'Cotizacion_Eventos_Laly.pdf';
+        let cachedRemoteWmImage = null; // Cachea la imagen externa si el servidor permite CORS
+
         // Configuraciones predefinidas formales para la marca de agua
         const WM_PRESETS = {
-            center: { placement: 'center', sizePct: 46, opacity: 0.12 },
-            corner: { placement: 'corner', sizePct: 18, opacity: 0.22 },
-            left:   { placement: 'left',   sizePct: 38, opacity: 0.12 }
+            center: { placement: 'center', sizePct: 44, opacity: 0.10 },
+            corner: { placement: 'corner', sizePct: 16, opacity: 0.22 },
+            left:   { placement: 'left',   sizePct: 36, opacity: 0.11 }
         };
 
         let wmConfig = { ...WM_PRESETS.center };
@@ -1167,8 +1208,658 @@
             showToast('Marca de agua formal restaurada', 'fa-wand-magic-sparkles');
         }
 
-        // Exporta / imprime directamente a PDF desde el celular
-        function exportToPDF() {
+        // =========================================================================
+        // MOTOR DE GENERACIÓN DE PDF REAL (jsPDF)
+        // Garantiza marca de agua formal en TODAS las páginas válidas y SIN URL
+        // =========================================================================
+
+        // Limpia caracteres invisibles o no soportados por la fuente estándar WinAnsi del PDF
+        function sanitizePdfText(str) {
+            return (str || '')
+                .replace(/\u00A0/g, ' ')
+                .replace(/[\u200B-\u200D\uFEFF]/g, '')
+                .replace(/[“”]/g, '"')
+                .replace(/[‘’]/g, "'")
+                .replace(/[–—]/g, '-')
+                .replace(/…/g, '...');
+        }
+
+        // Carga la imagen oficial de marca de agua (con fallback vectorial fiel si el servidor bloquea CORS)
+        function loadRemoteWatermarkImage() {
+            return new Promise((resolve) => {
+                if (cachedRemoteWmImage) {
+                    resolve(cachedRemoteWmImage);
+                    return;
+                }
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                const timer = setTimeout(() => resolve(null), 3500);
+                img.onload = () => {
+                    clearTimeout(timer);
+                    try {
+                        // Verifica lectura de píxeles para confirmar que CORS permitió el canvas
+                        const testCanvas = document.createElement('canvas');
+                        testCanvas.width = 2;
+                        testCanvas.height = 2;
+                        const tctx = testCanvas.getContext('2d');
+                        tctx.drawImage(img, 0, 0, 2, 2);
+                        testCanvas.toDataURL('image/png');
+                        cachedRemoteWmImage = img;
+                        resolve(img);
+                    } catch (err) {
+                        resolve(null);
+                    }
+                };
+                img.onerror = () => {
+                    clearTimeout(timer);
+                    resolve(null);
+                };
+                img.src = WATERMARK_URL;
+            });
+        }
+
+        // Prepara el PNG de marca de agua con la opacidad exacta horneada (compatible con 100% de visores PDF)
+        async function buildWatermarkPdfAsset(opacity) {
+            const safeOpacity = Math.max(0.04, Math.min(0.5, opacity));
+            const remoteImg = await loadRemoteWatermarkImage();
+
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+
+            if (remoteImg && remoteImg.naturalWidth > 0 && remoteImg.naturalHeight > 0) {
+                const maxDim = 900;
+                const scale = Math.min(1, maxDim / Math.max(remoteImg.naturalWidth, remoteImg.naturalHeight));
+                canvas.width = Math.max(1, Math.round(remoteImg.naturalWidth * scale));
+                canvas.height = Math.max(1, Math.round(remoteImg.naturalHeight * scale));
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.globalAlpha = safeOpacity;
+                ctx.drawImage(remoteImg, 0, 0, canvas.width, canvas.height);
+                return {
+                    dataUrl: canvas.toDataURL('image/png'),
+                    width: canvas.width,
+                    height: canvas.height
+                };
+            }
+
+            // Respaldo vectorial de alta definición idéntico a la paleta de Eventos Laly si no hay CORS/red
+            canvas.width = 600;
+            canvas.height = 860;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.globalAlpha = safeOpacity;
+
+            // Palito blanco redondeado con borde café
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#5c3317';
+            ctx.lineWidth = 14;
+            ctx.beginPath();
+            ctx.moveTo(270, 500);
+            ctx.lineTo(270, 795);
+            ctx.arc(300, 795, 30, Math.PI, 0, true);
+            ctx.lineTo(330, 500);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Base circular crema de la paleta
+            const cx = 300;
+            const cy = 285;
+            const radius = 235;
+            ctx.fillStyle = '#f5e4d2';
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Espiral caramelo interior recortada dentro del círculo
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius - 8, 0, Math.PI * 2);
+            ctx.clip();
+            ctx.strokeStyle = '#a66224';
+            ctx.lineWidth = 54;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            for (let t = 0; t <= Math.PI * 4.7; t += 0.05) {
+                const r = 14.2 * t;
+                const x = cx + r * Math.cos(t - 0.5);
+                const y = cy + r * Math.sin(t - 0.5);
+                if (t === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            ctx.restore();
+
+            // Contorno café oscuro exterior de la paleta
+            ctx.strokeStyle = '#5c3317';
+            ctx.lineWidth = 16;
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+            ctx.stroke();
+
+            return {
+                dataUrl: canvas.toDataURL('image/png'),
+                width: canvas.width,
+                height: canvas.height
+            };
+        }
+
+        // Estampa la marca de agua detrás del texto en la página actual del PDF
+        function stampPdfPageWatermark(doc, wmAsset) {
+            if (!wmAsset || !wmAsset.dataUrl) return;
+            const pageW = 215.9;
+            const pageH = 279.4;
+            const aspect = wmAsset.height / wmAsset.width;
+            const sizePct = Math.max(12, Math.min(78, wmConfig.sizePct));
+
+            let drawW = (sizePct / 100) * pageW;
+            let drawH = drawW * aspect;
+            let x = 0;
+            let y = 0;
+
+            if (wmConfig.placement === 'corner') {
+                const maxH = 40;
+                if (drawH > maxH) {
+                    drawH = maxH;
+                    drawW = drawH / aspect;
+                }
+                x = pageW - 21 - drawW;
+                y = 11;
+            } else if (wmConfig.placement === 'left') {
+                const maxH = 215;
+                if (drawH > maxH) {
+                    drawH = maxH;
+                    drawW = drawH / aspect;
+                }
+                x = 4;
+                y = (pageH - drawH) / 2;
+            } else {
+                // Posición formal centrada en cada hoja Carta
+                const maxH = 168;
+                if (drawH > maxH) {
+                    drawH = maxH;
+                    drawW = drawH / aspect;
+                }
+                x = (pageW - drawW) / 2;
+                y = (pageH - drawH) / 2;
+            }
+
+            // El alias 'wm_eventos_laly' reutiliza la misma imagen en todas las páginas sin duplicar peso
+            doc.addImage(wmAsset.dataUrl, 'PNG', x, y, drawW, drawH, 'wm_eventos_laly', 'FAST');
+        }
+
+        // Extrae líneas con segmentos negrita/normal directamente del DOM editable sin perder ni una letra
+        function extractRichParagraphs(rootEl, inheritBold = false) {
+            const rawRuns = [];
+
+            function isBoldElement(el) {
+                if (!el || el.nodeType !== 1) return false;
+                const tag = el.tagName;
+                if (tag === 'STRONG' || tag === 'B') return true;
+                if (el.classList && (el.classList.contains('font-bold') || el.classList.contains('doc-brand') || el.classList.contains('doc-title') || el.classList.contains('doc-center-bold'))) {
+                    return true;
+                }
+                const fw = el.style && el.style.fontWeight;
+                return fw === 'bold' || parseInt(fw, 10) >= 600;
+            }
+
+            function walk(node, bold) {
+                if (node.nodeType === Node.TEXT_NODE) {
+                    const txt = sanitizePdfText(node.nodeValue).replace(/\s+/g, ' ');
+                    if (txt) rawRuns.push({ text: txt, bold });
+                    return;
+                }
+                if (node.nodeType !== 1) return;
+                const tag = node.tagName;
+                if (tag === 'BR') {
+                    rawRuns.push({ br: true });
+                    return;
+                }
+                const nextBold = bold || isBoldElement(node);
+                const isNestedBlock = (node !== rootEl) && (tag === 'DIV' || tag === 'P');
+                if (isNestedBlock && rawRuns.length > 0 && !rawRuns[rawRuns.length - 1].br) {
+                    rawRuns.push({ br: true });
+                }
+                Array.from(node.childNodes).forEach((child) => walk(child, nextBold));
+                if (isNestedBlock && rawRuns.length > 0 && !rawRuns[rawRuns.length - 1].br) {
+                    rawRuns.push({ br: true });
+                }
+            }
+
+            walk(rootEl, inheritBold);
+
+            // Agrupa en párrafos (si el usuario presionó Enter) y palabras indivisibles con estilos mixtos
+            const paragraphs = [];
+            let currentWords = [];
+            let currentWord = [];
+
+            const flushWord = () => {
+                if (currentWord.length > 0) {
+                    currentWords.push(currentWord);
+                    currentWord = [];
+                }
+            };
+            const flushParagraph = () => {
+                flushWord();
+                if (currentWords.length > 0) {
+                    paragraphs.push(currentWords);
+                    currentWords = [];
+                }
+            };
+
+            rawRuns.forEach((run) => {
+                if (run.br) {
+                    flushParagraph();
+                    return;
+                }
+                const parts = run.text.split(' ');
+                parts.forEach((part, idx) => {
+                    if (part.length > 0) {
+                        currentWord.push({ text: part, bold: run.bold });
+                    }
+                    if (idx < parts.length - 1) {
+                        flushWord();
+                    }
+                });
+            });
+            flushParagraph();
+            return paragraphs;
+        }
+
+        // Calcula el ajuste de líneas respetando negrita y normal en la misma línea
+        function wrapStyledWords(doc, words, maxWidth, fontSize) {
+            doc.setFontSize(fontSize);
+            doc.setFont('helvetica', 'normal');
+            const spaceW = doc.getTextWidth(' ');
+
+            const measureWord = (word) => {
+                let w = 0;
+                for (let i = 0; i < word.length; i++) {
+                    doc.setFont('helvetica', word[i].bold ? 'bold' : 'normal');
+                    w += doc.getTextWidth(word[i].text);
+                }
+                return w;
+            };
+
+            const lines = [];
+            let currentLine = [];
+            let currentW = 0;
+
+            for (let i = 0; i < words.length; i++) {
+                const word = words[i];
+                const wordW = measureWord(word);
+
+                if (currentLine.length === 0) {
+                    currentLine.push({ word, width: wordW });
+                    currentW = wordW;
+                } else if (currentW + spaceW + wordW <= maxWidth) {
+                    currentLine.push({ word, width: wordW });
+                    currentW += spaceW + wordW;
+                } else {
+                    lines.push({ items: currentLine, wordsWidth: currentW, isLast: false });
+                    currentLine = [{ word, width: wordW }];
+                    currentW = wordW;
+                }
+            }
+
+            if (currentLine.length > 0) {
+                lines.push({ items: currentLine, wordsWidth: currentW, isLast: true });
+            }
+            return { lines, spaceW };
+        }
+
+        // Construye el documento PDF completo recorriendo los bloques reales del documento editable
+        async function buildRealPdfDocument() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({
+                orientation: 'portrait',
+                unit: 'mm',
+                format: 'letter',
+                compress: true
+            });
+
+            const wmAsset = await buildWatermarkPdfAsset(wmConfig.opacity);
+
+            const PAGE_W = 215.9;
+            const PAGE_H = 279.4;
+            const MARGIN_L = 21.5;
+            const MARGIN_R = 21.5;
+            const MARGIN_T = 20.5;
+            const MARGIN_B = 19.5;
+            const CONTENT_W = PAGE_W - MARGIN_L - MARGIN_R;
+            const MAX_Y = PAGE_H - MARGIN_B;
+
+            let cursorY = MARGIN_T;
+
+            // Estampa la marca de agua inmediatamente en la página 1 antes de dibujar el texto
+            stampPdfPageWatermark(doc, wmAsset);
+
+            function startNewPage() {
+                doc.addPage('letter', 'portrait');
+                stampPdfPageWatermark(doc, wmAsset);
+                cursorY = MARGIN_T;
+            }
+
+            function ensureSpace(neededMm) {
+                if (cursorY + neededMm > MAX_Y && cursorY > MARGIN_T + 2) {
+                    startNewPage();
+                }
+            }
+
+            function drawRichLine(lineObj, spaceW, xStart, maxWidth, fontSize, align, yBaseline) {
+                doc.setFontSize(fontSize);
+                doc.setTextColor(0, 0, 0);
+
+                const count = lineObj.items.length;
+                const totalWordsOnlyW = lineObj.items.reduce((acc, it) => acc + it.width, 0);
+                const naturalLineW = totalWordsOnlyW + Math.max(0, count - 1) * spaceW;
+
+                let drawX = xStart;
+                let gap = spaceW;
+
+                if (align === 'center') {
+                    drawX = xStart + Math.max(0, (maxWidth - naturalLineW) / 2);
+                } else if (align === 'justify' && !lineObj.isLast && count > 1 && naturalLineW > maxWidth * 0.62) {
+                    gap = (maxWidth - totalWordsOnlyW) / (count - 1);
+                    gap = Math.min(gap, spaceW * 3.4);
+                }
+
+                for (let i = 0; i < count; i++) {
+                    const item = lineObj.items[i];
+                    for (let s = 0; s < item.word.length; s++) {
+                        const seg = item.word[s];
+                        doc.setFont('helvetica', seg.bold ? 'bold' : 'normal');
+                        doc.text(seg.text, drawX, yBaseline);
+                        drawX += doc.getTextWidth(seg.text);
+                    }
+                    if (i < count - 1) drawX += gap;
+                }
+            }
+
+            // Mide o dibuja un bloque de texto enriquecido (para poder evitar cortes feos entre páginas)
+            function renderRichElement(el, opts, dryRun = false) {
+                const fontSize = opts.fontSize || 10.8;
+                const lineH = opts.lineH || 5.05;
+                const align = opts.align || 'justify';
+                const xStart = opts.xStart != null ? opts.xStart : MARGIN_L;
+                const maxWidth = opts.maxWidth != null ? opts.maxWidth : CONTENT_W;
+                const spaceBefore = opts.spaceBefore || 0;
+                const spaceAfter = opts.spaceAfter != null ? opts.spaceAfter : 3.2;
+                const bullet = !!opts.bullet;
+
+                const paras = extractRichParagraphs(el, !!opts.inheritBold);
+                if (paras.length === 0) return 0;
+
+                let totalHeight = spaceBefore;
+                if (!dryRun && spaceBefore > 0 && cursorY > MARGIN_T + 1) {
+                    cursorY += spaceBefore;
+                }
+
+                paras.forEach((words, pIdx) => {
+                    const { lines, spaceW } = wrapStyledWords(doc, words, maxWidth, fontSize);
+                    if (dryRun) {
+                        totalHeight += lines.length * lineH + (pIdx < paras.length - 1 ? 1.8 : 0);
+                        return;
+                    }
+                    lines.forEach((lineObj, lIdx) => {
+                        if (cursorY + lineH > MAX_Y) {
+                            startNewPage();
+                        }
+                        const baseline = cursorY + fontSize * 0.35;
+                        if (bullet && pIdx === 0 && lIdx === 0) {
+                            doc.setFillColor(0, 0, 0);
+                            doc.circle(xStart - 3.6, baseline - 1.25, 0.72, 'F');
+                        }
+                        drawRichLine(lineObj, spaceW, xStart, maxWidth, fontSize, align, baseline);
+                        cursorY += lineH;
+                    });
+                    if (pIdx < paras.length - 1) {
+                        cursorY += 1.8;
+                    }
+                });
+
+                totalHeight += spaceAfter;
+                if (!dryRun) {
+                    cursorY += spaceAfter;
+                }
+                return totalHeight;
+            }
+
+            function renderSignaturesGrid(gridEl, dryRun = false) {
+                const boxes = Array.from(gridEl.querySelectorAll('.sig-box'));
+                if (boxes.length === 0) return 0;
+
+                const colGap = 12;
+                const colW = (CONTENT_W - colGap) / 2;
+                const fontSize = 10.3;
+                const lineH = 4.9;
+                const topGap = 8;
+
+                const colData = boxes.slice(0, 2).map((box) => {
+                    const children = Array.from(box.children);
+                    const rows = [];
+                    children.forEach((child, idx) => {
+                        const paras = extractRichParagraphs(child, false);
+                        const wrapped = [];
+                        paras.forEach((words) => {
+                            const { lines, spaceW } = wrapStyledWords(doc, words, colW, fontSize);
+                            wrapped.push({ lines, spaceW });
+                        });
+                        // Respeta el espacio para la firma debajo de CONTRATANTE / CONTRATISTA
+                        const extraAfter = idx === 0 ? 11.5 : 0.8;
+                        rows.push({ wrapped, extraAfter });
+                    });
+                    let h = 0;
+                    rows.forEach((r) => {
+                        r.wrapped.forEach((w) => { h += w.lines.length * lineH; });
+                        h += r.extraAfter;
+                    });
+                    return { rows, height: h };
+                });
+
+                const maxColH = Math.max(...colData.map((c) => c.height), 24);
+                const totalH = topGap + maxColH + 2;
+
+                if (dryRun) return totalH;
+
+                ensureSpace(totalH);
+                cursorY += topGap;
+                const startY = cursorY;
+
+                colData.forEach((col, colIdx) => {
+                    const xCol = MARGIN_L + colIdx * (colW + colGap);
+                    let yCol = startY;
+                    col.rows.forEach((row) => {
+                        row.wrapped.forEach((w) => {
+                            w.lines.forEach((lineObj) => {
+                                const baseline = yCol + fontSize * 0.35;
+                                drawRichLine(lineObj, w.spaceW, xCol, colW, fontSize, 'left', baseline);
+                                yCol += lineH;
+                            });
+                        });
+                        yCol += row.extraAfter;
+                    });
+                });
+
+                cursorY = startY + maxColH + 2;
+                return totalH;
+            }
+
+            function renderNode(node, dryRun = false) {
+                if (!node || node.nodeType !== 1) return 0;
+
+                if (node.classList.contains('doc-header')) {
+                    const brand = node.querySelector('.doc-brand');
+                    const title = node.querySelector('.doc-title');
+                    let h = 0;
+                    if (brand) {
+                        h += renderRichElement(brand, { fontSize: 15, lineH: 6.4, align: 'center', spaceAfter: 1.5, inheritBold: true }, dryRun);
+                    }
+                    if (title) {
+                        h += renderRichElement(title, { fontSize: 12, lineH: 5.6, align: 'center', spaceAfter: 6.5, inheritBold: true }, dryRun);
+                    }
+                    return h;
+                }
+
+                if (node.classList.contains('keep-together')) {
+                    if (!dryRun) {
+                        const groupH = renderChildren(node, true);
+                        if (groupH <= (MAX_Y - MARGIN_T) && cursorY + groupH > MAX_Y) {
+                            startNewPage();
+                        }
+                    }
+                    return renderChildren(node, dryRun);
+                }
+
+                if (node.classList.contains('signatures-grid')) {
+                    return renderSignaturesGrid(node, dryRun);
+                }
+
+                if (node.classList.contains('doc-center-bold')) {
+                    return renderRichElement(node, {
+                        fontSize: 10.8,
+                        lineH: 5.1,
+                        align: 'center',
+                        spaceBefore: 2.2,
+                        spaceAfter: 3.8,
+                        inheritBold: true
+                    }, dryRun);
+                }
+
+                if (node.tagName === 'UL' || node.classList.contains('doc-list')) {
+                    const items = Array.from(node.querySelectorAll(':scope > li'));
+                    let listH = 0;
+                    items.forEach((li, idx) => {
+                        const isLast = idx === items.length - 1;
+                        listH += renderRichElement(li, {
+                            fontSize: 10.8,
+                            lineH: 5.05,
+                            align: 'justify',
+                            xStart: MARGIN_L + 7.5,
+                            maxWidth: CONTENT_W - 7.5,
+                            spaceAfter: isLast ? 3.5 : 1.4,
+                            bullet: true
+                        }, dryRun);
+                    });
+                    return listH;
+                }
+
+                if (node.tagName === 'P' || node.classList.contains('doc-p')) {
+                    const keepNext = node.classList.contains('keep-with-next');
+                    if (!dryRun && keepNext) {
+                        const selfH = renderRichElement(node, { fontSize: 10.8, lineH: 5.05, align: 'justify', spaceAfter: 1.8 }, true);
+                        if (cursorY + selfH + 14 > MAX_Y) {
+                            startNewPage();
+                        }
+                    }
+                    const compactBottom = node.style && node.style.marginBottom && parseFloat(node.style.marginBottom) <= 5;
+                    const extraTop = node.style && node.style.marginTop ? Math.min(4.2, parseFloat(node.style.marginTop) * 0.28) : 0;
+                    return renderRichElement(node, {
+                        fontSize: 10.8,
+                        lineH: 5.05,
+                        align: 'justify',
+                        spaceBefore: extraTop,
+                        spaceAfter: compactBottom ? 1.6 : 3.2
+                    }, dryRun);
+                }
+
+                return renderChildren(node, dryRun);
+            }
+
+            function renderChildren(parentEl, dryRun = false) {
+                let total = 0;
+                Array.from(parentEl.children).forEach((child) => {
+                    total += renderNode(child, dryRun);
+                });
+                return total;
+            }
+
+            const docBody = document.getElementById('editableDocBody');
+            if (docBody) {
+                renderChildren(docBody, false);
+            }
+
+            return {
+                doc,
+                pageCount: doc.getNumberOfPages()
+            };
+        }
+
+        // Abre el panel de PDF generado con opciones adaptadas a iPhone, Android y PC
+        function openPdfReadyModal(pageCount) {
+            const modal = document.getElementById('pdfReadyModal');
+            const metaEl = document.getElementById('pdfReadyMeta');
+            const nameEl = document.getElementById('pdfReadyName');
+            const shareBtn = document.getElementById('btnSharePdfFile');
+            if (!modal) return;
+
+            if (metaEl) {
+                const pLabel = pageCount === 1 ? '1 página válida' : `${pageCount} páginas válidas`;
+                metaEl.textContent = `${pLabel} • Marca de agua en todas • Sin URL`;
+            }
+            if (nameEl) {
+                nameEl.textContent = lastPdfFilename;
+            }
+
+            // Mostrar botón de Compartir nativo (WhatsApp / Archivos) si el teléfono lo soporta
+            if (shareBtn && lastPdfBlob) {
+                let canShareFile = false;
+                try {
+                    const testFile = new File([lastPdfBlob], lastPdfFilename, { type: 'application/pdf' });
+                    canShareFile = !!(navigator.canShare && navigator.canShare({ files: [testFile] }));
+                } catch (e) {
+                    canShareFile = false;
+                }
+                if (canShareFile) {
+                    shareBtn.classList.remove('hidden');
+                } else {
+                    shareBtn.classList.add('hidden');
+                }
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePdfReadyModal() {
+            const modal = document.getElementById('pdfReadyModal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function downloadGeneratedPdf() {
+            if (!lastPdfUrl) return;
+            const a = document.createElement('a');
+            a.href = lastPdfUrl;
+            a.download = lastPdfFilename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast('PDF descargado', 'fa-download');
+        }
+
+        async function shareGeneratedPdf() {
+            if (!lastPdfBlob) return;
+            try {
+                const pdfFile = new File([lastPdfBlob], lastPdfFilename, { type: 'application/pdf' });
+                await navigator.share({
+                    title: lastPdfFilename.replace(/\.pdf$/i, ''),
+                    files: [pdfFile]
+                });
+                closePdfReadyModal();
+            } catch (err) {
+                if (err && err.name !== 'AbortError') {
+                    downloadGeneratedPdf();
+                }
+            }
+        }
+
+        function openGeneratedPdfPreview() {
+            if (!lastPdfUrl) return;
+            window.open(lastPdfUrl, '_blank', 'noopener');
+        }
+
+        // Genera el PDF real directamente en el teléfono (cero URL, marca de agua exacta en cada página)
+        async function exportToPDF() {
             if (document.activeElement && typeof document.activeElement.blur === 'function') {
                 document.activeElement.blur();
             }
@@ -1177,11 +1868,56 @@
 
             saveToLocal();
             applyPdfFilename();
-            renderWatermarks();
-            showToast('Elige "Guardar como PDF" o Imprimir', 'fa-file-pdf');
-            setTimeout(() => {
-                window.print();
-            }, 300);
+
+            // Si por alguna razón jsPDF no cargó (sin internet), usa el respaldo de impresión
+            if (!window.jspdf || !window.jspdf.jsPDF) {
+                renderWatermarks();
+                showToast('Modo impresión de respaldo activado', 'fa-print');
+                setTimeout(() => window.print(), 250);
+                return;
+            }
+
+            const btn = document.getElementById('btnExportPdf');
+            const btnIcon = document.getElementById('btnExportIcon');
+            const btnLabel = document.getElementById('btnExportLabel');
+            if (btn) btn.disabled = true;
+            if (btnIcon) btnIcon.className = 'fa-solid fa-spinner fa-spin text-sm';
+            if (btnLabel) btnLabel.textContent = 'Creando...';
+
+            try {
+                const { doc, pageCount } = await buildRealPdfDocument();
+
+                const clientEl = document.getElementById('clienteNombreTop');
+                const rawClient = clientEl ? clientEl.innerText.trim().replace(/\s+/g, ' ') : '';
+                const safeClient = rawClient
+                    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                    .replace(/[^a-zA-Z0-9\s-]/g, '')
+                    .trim()
+                    .replace(/\s+/g, '_')
+                    .slice(0, 48);
+
+                lastPdfFilename = safeClient
+                    ? `Cotizacion_Eventos_Laly_${safeClient}.pdf`
+                    : 'Cotizacion_Eventos_Laly.pdf';
+
+                if (lastPdfUrl) {
+                    URL.revokeObjectURL(lastPdfUrl);
+                }
+                lastPdfBlob = doc.output('blob');
+                lastPdfUrl = URL.createObjectURL(lastPdfBlob);
+
+                openPdfReadyModal(pageCount);
+                showToast(`PDF listo (${pageCount} páginas)`, 'fa-check');
+            } catch (err) {
+                console.error('Error generando PDF:', err);
+                showToast('Usando impresión directa...', 'fa-file-pdf');
+                renderWatermarks();
+                setTimeout(() => window.print(), 300);
+            } finally {
+                if (btn) btn.disabled = false;
+                if (btnIcon) btnIcon.className = 'fa-solid fa-file-pdf text-sm';
+                if (btnLabel) btnLabel.textContent = 'Guardar PDF';
+            }
         }
     </script>
 </body>
