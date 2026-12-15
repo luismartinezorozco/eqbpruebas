@@ -709,106 +709,87 @@
                 </div>
                 
                 <div class="mobile-viewport-wrapper relative">
-                    <div id="invoice-render" class="w-full max-w-none md:max-w-none bg-white p-4 sm:p-5 md:p-6 pt-8 sm:pt-9 md:pt-10 flex flex-col relative mx-auto transition-all text-slate-900 min-h-[700px] md:min-h-[860px]">
-                        <div class="flex flex-col md:flex-row justify-between items-center md:items-start mb-8 md:mb-10 gap-6 md:gap-0">
-                            <div class="space-y-3 text-center md:text-left w-full md:w-auto">
-                                <div>
-                                    <div class="mb-4 flex justify-center md:justify-start">
-                                        <img id="pdf-logo" src="" alt="Logo" class="hidden h-16 object-contain flex-shrink-0">
-                                        <div id="pdf-line-accent" class="line-accent"></div>
+                    <div id="invoice-render" class="w-full relative mx-auto">
+                        <div class="doc">
+                            <!-- Encabezado -->
+                            <div class="doc-head">
+                                <div class="doc-brand">
+                                    <div class="doc-logo-wrap">
+                                        <img id="pdf-logo" src="" alt="Logo" class="hidden doc-logo">
+                                        <div id="pdf-line-accent" class="line-accent doc-accent-bar"></div>
                                     </div>
-                                    <h1 class="text-2xl md:text-4xl font-[950] text-slate-900 tracking-tighter uppercase italic leading-none" id="pdf-empresa">NOMBRE EMPRESA</h1>
-                                    <p class="text-slate-800 font-black text-sm md:text-base tracking-[0.2em] mt-2" id="pdf-propietario">PROPIETARIO</p>
-                                    <p class="text-slate-500 font-bold text-[10px] md:text-xs uppercase tracking-widest mt-1" id="pdf-nit">NIT</p>
+                                    <p class="doc-company" id="pdf-empresa">NOMBRE EMPRESA</p>
+                                    <p class="doc-owner" id="pdf-propietario">PROPIETARIO</p>
+                                    <p class="doc-muted" id="pdf-nit">NIT</p>
+                                    <div class="doc-contact">
+                                        <p id="pdf-direccion-lbl"></p>
+                                        <p id="pdf-ciudad">Ciudad</p>
+                                        <p id="pdf-telefono">Teléfono</p>
+                                        <p id="pdf-email">Email</p>
+                                    </div>
                                 </div>
-                                <div class="text-[10px] text-slate-500 font-medium uppercase tracking-widest leading-relaxed">
-                                    <p id="pdf-direccion-lbl"></p>
-                                    <p id="pdf-ciudad">Ciudad</p>
-                                    <p id="pdf-telefono">Teléfono</p>
-                                    <p id="pdf-email">Email</p>
-                                </div>
-                            </div>
-                            <div class="text-center md:text-right flex flex-col items-center md:items-end w-full md:w-auto">
-                                <div class="mb-4 w-full md:w-auto border-b-2 pb-3" style="border-color:var(--doc-accent)">
-                                    <h2 class="text-xs font-black text-slate-400 tracking-[0.35em] uppercase mb-1">Comprobante No.</h2>
-                                    <p class="text-2xl md:text-4xl font-[950] text-slate-900 tracking-tighter" id="pdf-num-label"></p>
-                                    <p class="text-slate-500 text-[9px] font-black uppercase tracking-[0.2em] mt-1" id="pdf-fecha-hoy"></p>
-                                </div>
-                                <div class="bank-info-box w-full md:min-w-[220px] py-3 px-4 rounded-xl bg-slate-50 border border-slate-100">
-                                    <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Información de Pago:</p>
-                                    <p class="text-xs font-[900] text-slate-900 uppercase" id="pdf-pago-banco"></p>
-                                    <p class="text-base md:text-xl font-[950] text-slate-900 tracking-tighter mt-1" id="pdf-cuenta">No. Cuenta</p>
-                                    <p class="text-[8px] font-bold text-slate-500" id="pdf-banco">Banco / Tipo</p>
+                                <div class="doc-meta">
+                                    <p class="doc-kicker">Factura · Comprobante</p>
+                                    <p class="doc-number"><span class="doc-number-prefix">Nº </span><span id="pdf-num-label"></span></p>
+                                    <p class="doc-date"><span class="doc-date-lbl">Fecha de emisión</span><span id="pdf-fecha-hoy"></span></p>
                                 </div>
                             </div>
-                        </div>
-                        <div class="bg-slate-900 text-white rounded-2xl p-5 md:p-7 flex flex-col md:flex-row justify-between items-center mb-8 md:mb-10 gap-4 md:gap-0 text-center md:text-left shadow-lg" style="border-left:6px solid var(--doc-accent)">
-                            <div class="w-full md:w-auto">
-                                <p class="text-[9px] font-black uppercase tracking-[0.3em] mb-1" style="color:var(--doc-accent)">Facturado a:</p>
-                                <h3 class="text-xl md:text-2xl font-[950] tracking-tight uppercase break-words" id="pdf-cliente-nombre"></h3>
-                                <p class="text-slate-400 font-bold text-xs mt-1 uppercase" id="pdf-cliente-cc"></p>
-                            </div>
-                            <div class="text-center md:text-right w-full md:w-auto border-t md:border-t-0 border-slate-800 pt-3 md:pt-0">
-                                <p class="text-[10px] font-medium text-slate-300 italic break-all" id="pdf-cliente-correo"></p>
-                            </div>
-                        </div>
-                        <div class="flex-grow">
-                                <div class="flex flex-col md:flex-row justify-between items-center md:items-start gap-6 bg-slate-50 border border-slate-100 rounded-2xl p-5 md:p-7">
-                                <div class="flex-grow text-center md:text-left w-full">
-                                    <p class="text-[10px] font-black uppercase tracking-[0.25em] mb-2" style="color:var(--doc-accent)">Descripción del servicio</p>
-                                    <h4 class="text-xl md:text-2xl font-[950] text-slate-900 uppercase leading-tight mb-4" id="pdf-concepto-text"></h4>
-                                    
-                                    <!-- Fecha Prestación / Horario / Observación / Condiciones eliminados según solicitud del usuario -->
+
+                            <!-- Cliente y pago -->
+                            <div class="doc-grid doc-grid-2">
+                                <div class="doc-card">
+                                    <p class="doc-label">Facturado a</p>
+                                    <p class="doc-client" id="pdf-cliente-nombre"></p>
+                                    <p class="doc-muted doc-gap-sm" id="pdf-cliente-cc"></p>
+                                    <p class="doc-muted" id="pdf-cliente-correo"></p>
                                 </div>
-                                <div class="flex flex-col items-center justify-center bg-white border border-slate-200 rounded-[1rem] overflow-hidden w-full md:w-auto md:min-w-[110px] flex-shrink-0 shadow-sm">
-                                    <div class="w-full text-center py-2" style="background:var(--doc-accent)"><p class="text-[8px] font-black text-white uppercase tracking-tighter">FECHA EVENTO</p></div>
-                                    <div class="p-4 text-center">
-                                        <p class="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-0.5" id="pdf-fecha-servicio-mes"></p>
-                                        <p class="text-2xl md:text-3xl font-[950] text-slate-900 leading-none tracking-tighter" id="pdf-fecha-servicio-dia"></p>
-                                        <p class="text-[9px] font-black text-slate-500 mt-1" id="pdf-fecha-servicio-anio"></p>
+                                <div class="doc-card bank-info-box">
+                                    <p class="doc-label">Información de pago</p>
+                                    <p class="doc-strong" id="pdf-pago-banco"></p>
+                                    <p class="doc-account" id="pdf-cuenta">No. Cuenta</p>
+                                    <p class="doc-muted" id="pdf-banco">Banco / Tipo</p>
+                                </div>
+                            </div>
+
+                            <!-- Servicio -->
+                            <div class="doc-card doc-service">
+                                <div class="doc-service-main">
+                                    <p class="doc-label">Descripción del servicio</p>
+                                    <p class="doc-concept" id="pdf-concepto-text"></p>
+                                </div>
+                                <div class="doc-date-col">
+                                    <p class="doc-label">Fecha del evento</p>
+                                    <div class="doc-date-tile">
+                                        <p class="doc-date-tile-month" id="pdf-fecha-servicio-mes"></p>
+                                        <p class="doc-date-tile-day" id="pdf-fecha-servicio-dia"></p>
+                                        <p class="doc-date-tile-year" id="pdf-fecha-servicio-anio"></p>
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                        <div class="flex flex-col md:flex-row justify-end mt-8 pt-6 border-t border-slate-200 relative">
-                            <p class="absolute bottom-6 left-0 text-[8px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1">
-                                Generado por: <span id="pdf-vendedor" class="font-black text-slate-900"></span>
-                            </p>
-                            <div class="w-full md:w-80 space-y-3 bg-slate-50 border border-slate-100 rounded-2xl p-5 md:p-6">
-                                <div class="flex justify-between text-xs font-bold text-slate-500 uppercase tracking-widest">
-                                    <span id="pdf-abono-label">Abono Realizado</span><span class="text-slate-900 font-black" id="calc-abono"></span>
+
+                            <!-- Firma y totales -->
+                            <div class="doc-summary">
+                                <div class="doc-sign">
+                                    <img id="pdf-factura-firma" src="" alt="Firma" class="hidden doc-sign-img">
+                                    <div class="doc-sign-line"></div>
+                                    <p class="doc-sign-title">Firma autorizada</p>
+                                    <p class="doc-muted doc-nit-prefix" id="pdf-factura-firma-nit"></p>
                                 </div>
-                                <div id="row-saldo" class="hidden flex justify-between text-xs font-black pt-2 border-t border-slate-200 mb-1" style="color:var(--doc-accent)">
-                                    <span>SALDO PENDIENTE</span><span id="calc-saldo"></span>
-                                </div>
-                                <div class="pt-4 border-t-2 flex flex-col items-end" style="border-color:var(--doc-accent)">
-                                    <span class="text-[9px] font-black uppercase tracking-[0.4em] text-slate-400 mb-1">TOTAL DEL SERVICIO</span>
-                                    <span class="text-3xl md:text-4xl font-[950] text-slate-900 tracking-tighter" id="calc-total"></span>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <!-- FIRMA EN FACTURA -->
-                        <div class="mt-10 flex justify-center">
-                            <div class="w-64 text-center">
-                                <img id="pdf-factura-firma" src="" class="hidden max-h-16 object-contain mx-auto mb-1">
-                                <div class="border-t border-slate-300 pt-2 flex flex-col justify-end">
-                                    <p class="font-black text-[10px] uppercase tracking-widest text-slate-900">FIRMA AUTORIZADA</p>
-                                    <p class="text-[9px] font-bold text-slate-500 uppercase mt-0.5" id="pdf-factura-firma-nit"></p>
+                                <div class="doc-totals">
+                                    <div class="doc-row"><span id="pdf-abono-label">Abono realizado</span><span class="doc-num" id="calc-abono"></span></div>
+                                    <div id="row-saldo" class="hidden doc-row doc-row-alert"><span>Saldo pendiente</span><span class="doc-num" id="calc-saldo"></span></div>
+                                    <div class="doc-total">
+                                        <span class="doc-total-label">Total del servicio</span>
+                                        <span class="doc-total-value" id="calc-total"></span>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                        
-                        <div class="mt-8 pt-6 text-center space-y-3 border-t border-slate-200">
-                            <div class="flex justify-center items-center gap-4">
-                                <div class="h-[1px] w-12" style="background:var(--doc-line)"></div>
-                                <p class="text-[9px] font-black text-slate-900 uppercase tracking-[0.3em]">Documento Equivalente</p>
-                                <div class="h-[1px] w-12" style="background:var(--doc-line)"></div>
-                            </div>
-                            <div class="text-[8px] text-slate-400 font-bold leading-relaxed max-w-lg mx-auto uppercase bg-slate-50 border border-slate-100 rounded-xl p-3">
-                                <p class="font-black mb-1" style="color:var(--doc-accent)">Retención en la fuente:</p>
-                                <p>El valor del servicio corresponde a un valor bruto.</p>
-                                <p class="mt-1">La retención en la fuente será practicada por el contratante en los términos del artículo 367 del Estatuto Tributario.</p>
+
+                            <!-- Pie -->
+                            <div class="doc-foot">
+                                <p class="doc-foot-title">Documento equivalente</p>
+                                <p><strong>Retención en la fuente:</strong> el valor del servicio corresponde a un valor bruto. La retención en la fuente será practicada por el contratante en los términos del artículo 367 del Estatuto Tributario.</p>
+                                <p class="doc-generated">Generado por <span id="pdf-vendedor"></span></p>
                             </div>
                         </div>
                     </div>
@@ -981,145 +962,100 @@
                         </div>
                         
                         <div class="mobile-viewport-wrapper relative">
-                            <div id="cobro-render" class="w-full max-w-2xl md:max-w-none md:w-[800px] bg-white p-10 md:p-14 pt-12 md:pt-16 flex flex-col relative mx-auto transition-all text-slate-900 min-h-[900px]">
-                                
-                                <div class="relative z-10 flex-grow flex flex-col">
-                                    <div class="flex justify-between items-center mb-8">
-                                        <div class="w-1/2 pr-4 flex flex-col justify-center min-h-[100px]">
-                                            <img id="render-cobro-logo" src="" class="object-contain hidden" style="width: auto; max-width: 200px; height: auto; margin: 0;">
+                            <div id="cobro-render" class="w-full relative mx-auto">
+                                <div class="doc">
+                                    <!-- Encabezado -->
+                                    <div class="doc-head doc-head-cobro">
+                                        <div class="doc-meta doc-meta-left">
+                                            <p class="doc-kicker">Documento</p>
+                                            <p class="doc-title">Cuenta de cobro</p>
+                                            <div class="doc-meta-pairs">
+                                                <div><p class="doc-label">Número</p><p class="doc-num-lg"><span class="doc-number-prefix">Nº </span><span id="render-cobro-num-disp"></span></p></div>
+                                                <div><p class="doc-label">Fecha de emisión</p><p class="doc-num-lg" id="render-cobro-fecha-disp"></p></div>
+                                            </div>
                                         </div>
-                                        <div class="w-1/2 pl-6 md:pl-12">
-                                            <div class="c-border rounded-xl overflow-hidden flex flex-col shadow-sm">
-                                                <div class="c-ribbon text-center font-[950] text-sm py-2.5 uppercase tracking-widest">Cuenta de Cobro</div>
-                                                <div class="flex c-border-t">
-                                                    <div class="w-1/2 c-border-r c-label">Nº</div>
-                                                    <div class="w-1/2 c-val font-black justify-end text-sm" id="render-cobro-num-disp"></div>
+                                        <div class="doc-logo-right">
+                                            <img id="render-cobro-logo" src="" alt="Logo" class="object-contain hidden doc-logo" style="width: auto; max-width: 200px; height: auto; margin: 0;">
+                                        </div>
+                                    </div>
+
+                                    <!-- Partes -->
+                                    <div class="doc-grid doc-grid-2">
+                                        <div class="doc-card">
+                                            <p class="doc-label">Señor(a) / Empresa</p>
+                                            <p class="doc-client" id="render-cobro-cliente-disp"></p>
+                                            <div class="doc-kv">
+                                                <div><span>NIT / C.C.</span><span id="render-cobro-cc-disp"></span></div>
+                                                <div><span>Teléfono</span><span id="render-cobro-tel-disp"></span></div>
+                                                <div><span>Ciudad</span><span id="render-cobro-ciudad-disp"></span></div>
+                                            </div>
+                                        </div>
+                                        <div class="doc-card doc-card-accent">
+                                            <p class="doc-label">Debe a</p>
+                                            <p class="doc-client" id="render-cobro-my-empresa"></p>
+                                            <div class="doc-kv">
+                                                <div><span>NIT / C.C.</span><span id="render-cobro-my-nit"></span></div>
+                                                <div><span>Dirección</span><span id="render-cobro-my-dir"></span></div>
+                                                <div><span>Teléfono</span><span id="render-cobro-my-tel"></span></div>
+                                                <div><span>Ciudad</span><span id="render-cobro-my-ciudad"></span></div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Concepto -->
+                                    <div class="doc-card">
+                                        <p class="doc-label">Por concepto de</p>
+                                        <p class="doc-body" id="render-cobro-concepto-disp"></p>
+                                    </div>
+
+                                    <!-- Detalles -->
+                                    <div class="doc-card">
+                                        <p class="doc-label">Detalles del servicio</p>
+                                        <div class="doc-kv doc-kv-grid">
+                                            <div><span>Fecha de prestación</span><span id="render-cobro-fecha-prestacion"></span></div>
+                                            <div><span>Horario</span><span id="render-cobro-horario"></span></div>
+                                            <div class="doc-kv-full"><span>Observación</span><span id="render-cobro-observacion"></span></div>
+                                            <div class="doc-kv-full"><span>Condiciones</span><span id="render-cobro-condiciones"></span></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Pago y totales -->
+                                    <div class="doc-summary">
+                                        <div class="doc-card doc-pay">
+                                            <p class="doc-label">Forma de pago</p>
+                                            <p class="doc-strong" id="render-cobro-banco-nombre"></p>
+                                            <p class="doc-muted" id="render-cobro-banco-tipo"></p>
+                                            <p class="doc-account" id="render-cobro-banco-cuenta"></p>
+                                            <p class="doc-note" id="render-cobro-notas-disp"></p>
+                                        </div>
+                                        <div>
+                                            <div id="render-cobro-totales-normal" class="doc-totals">
+                                                <div class="doc-row"><span>Subtotal</span><span class="doc-num" id="render-cobro-subtotal"></span></div>
+                                                <div class="doc-row"><span>Descuento</span><span class="doc-num" id="render-cobro-desc-disp"></span></div>
+                                                <div class="doc-total">
+                                                    <span class="doc-total-label">Total</span>
+                                                    <span class="doc-total-value" id="render-cobro-total"></span>
                                                 </div>
-                                                <div class="flex c-border-t">
-                                                    <div class="w-1/2 c-border-r c-label">Fecha de Emisión</div>
-                                                    <div class="w-1/2 c-val justify-end" id="render-cobro-fecha-disp"></div>
+                                            </div>
+                                            <div id="render-cobro-totales-retenciones" class="hidden doc-totals">
+                                                <div class="doc-row"><span>Valor del servicio</span><span class="doc-num" id="render-cobro-r-bruto"></span></div>
+                                                <div class="doc-row"><span id="render-cobro-lbl-retefuente">Retefuente:</span><span class="doc-num" id="render-cobro-r-retefuente"></span></div>
+                                                <div class="doc-row"><span id="render-cobro-lbl-reteica">Rete ICA:</span><span class="doc-num" id="render-cobro-r-reteica"></span></div>
+                                                <div class="doc-total">
+                                                    <span class="doc-total-label">Total a pagar</span>
+                                                    <span class="doc-total-value" id="render-cobro-r-total"></span>
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
 
-                                    <div class="c-border rounded-xl overflow-hidden mb-4 shadow-sm">
-                                        <div class="flex">
-                                            <div class="w-[20%] c-bg c-label">Señor(a) / Empresa:</div>
-                                            <div class="w-[40%] c-val c-border-r font-bold uppercase truncate" id="render-cobro-cliente-disp"></div>
-                                            <div class="w-[15%] c-bg c-label">NIT / CC:</div>
-                                            <div class="w-[25%] c-val font-bold truncate" id="render-cobro-cc-disp"></div>
-                                        </div>
-                                        <div class="flex c-border-t">
-                                            <div class="w-[20%] c-bg c-label">Teléfono:</div>
-                                            <div class="w-[30%] c-val c-border-r truncate" id="render-cobro-tel-disp"></div>
-                                            <div class="w-[20%] c-bg c-label">Ciudad:</div>
-                                            <div class="w-[30%] c-val truncate" id="render-cobro-ciudad-disp"></div>
-                                        </div>
+                                    <!-- Firma -->
+                                    <div class="doc-sign doc-sign-center">
+                                        <img id="render-cobro-firma-img" src="" alt="Firma" class="hidden doc-sign-img">
+                                        <div class="doc-sign-line"></div>
+                                        <p class="doc-sign-title" id="render-cobro-firmante-nombre">Firma autorizada</p>
+                                        <p class="doc-muted">C.C. / NIT <span id="render-cobro-firmante-cc"></span></p>
                                     </div>
-
-                                    <div class="c-border rounded-xl overflow-hidden mb-5 shadow-sm" style="border-left:3px solid var(--doc-accent)">
-                                        <div class="flex">
-                                            <div class="w-[20%] c-bg c-label">Debe A:</div>
-                                            <div class="w-[40%] c-val c-border-r font-bold uppercase truncate" id="render-cobro-my-empresa"></div>
-                                            <div class="w-[15%] c-bg c-label">NIT / CC:</div>
-                                            <div class="w-[25%] c-val font-bold truncate" id="render-cobro-my-nit"></div>
-                                        </div>
-                                        <div class="flex c-border-t">
-                                            <div class="w-[15%] c-bg c-label">Dirección:</div>
-                                            <div class="w-[35%] c-val c-border-r truncate" id="render-cobro-my-dir"></div>
-                                            <div class="w-[15%] c-bg c-label">Teléfono:</div>
-                                            <div class="w-[15%] c-val c-border-r truncate" id="render-cobro-my-tel"></div>
-                                            <div class="w-[10%] c-bg c-label">Ciudad:</div>
-                                            <div class="w-[10%] c-val truncate" id="render-cobro-my-ciudad"></div>
-                                        </div>
-                                    </div>
-
-                                    <div class="c-border rounded-xl overflow-hidden mb-4 flex flex-col shadow-sm">
-                                        <div class="c-bg c-label justify-center tracking-widest text-xs">Por Concepto De:</div>
-                                        <div class="p-4 text-sm font-medium leading-relaxed min-h-[70px] whitespace-pre-wrap flex-grow" id="render-cobro-concepto-disp"></div>
-                                    </div>
-
-                                    <div class="c-border rounded-xl overflow-hidden mb-6 flex flex-col shadow-sm">
-                                        <div class="flex c-border-b">
-                                            <div class="w-[22%] c-bg c-label">Fecha Prestación:</div>
-                                            <div class="w-[28%] c-val c-border-r font-bold" id="render-cobro-fecha-prestacion"></div>
-                                            <div class="w-[15%] c-bg c-label">Horario:</div>
-                                            <div class="w-[35%] c-val font-bold" id="render-cobro-horario"></div>
-                                        </div>
-                                        <div class="flex c-border-b">
-                                            <div class="w-[22%] c-bg c-label">Observación:</div>
-                                            <div class="w-[78%] c-val" id="render-cobro-observacion"></div>
-                                        </div>
-                                        <div class="flex">
-                                            <div class="w-[22%] c-bg c-label">Condiciones:</div>
-                                            <div class="w-[78%] c-val whitespace-pre-wrap text-[10px]" id="render-cobro-condiciones"></div>
-                                        </div>
-                                    </div>
-
-                                    <div class="flex gap-6 mb-6 mt-auto">
-                                        <div class="w-3/5">
-                                            <div class="c-border rounded-xl overflow-hidden h-full flex flex-col shadow-sm">
-                                                <div class="c-bg c-label justify-center">Forma de Pago</div>
-                                                <div class="p-4 flex-grow flex flex-col justify-center">
-                                                    <p class="font-[900] text-sm uppercase" id="render-cobro-banco-nombre"></p>
-                                                    <p class="text-sm font-bold text-slate-700 mt-1" id="render-cobro-banco-tipo"></p>
-                                                    <p class="text-sm font-black tracking-widest" id="render-cobro-banco-cuenta"></p>
-                                                    <p class="text-[10px] mt-3 font-bold text-slate-500 whitespace-pre-wrap uppercase" id="render-cobro-notas-disp"></p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="w-2/5 flex flex-col justify-end">
-                                            <!-- VERSIÓN NORMAL -->
-                                            <div id="render-cobro-totales-normal" class="c-border rounded-xl overflow-hidden shadow-sm">
-                                                <div class="flex c-border-b">
-                                                    <div class="w-1/2 c-bg c-label">Subtotal</div>
-                                                    <div class="w-1/2 c-val justify-end font-black" id="render-cobro-subtotal"></div>
-                                                </div>
-                                                <div class="flex c-border-b">
-                                                    <div class="w-1/2 c-bg c-label">Descuento</div>
-                                                    <div class="w-1/2 c-val justify-end font-black" id="render-cobro-desc-disp"></div>
-                                                </div>
-                                                <div class="flex">
-                                                    <div class="w-2/5 c-ribbon c-label text-[10px] font-[900]">TOTAL</div>
-                                                    <div class="w-3/5 c-val justify-end font-[950] text-sm sm:text-base" style="background:var(--doc-accent-soft)" id="render-cobro-total"></div>
-                                                </div>
-                                            </div>
-
-                                            <!-- VERSIÓN RETENCIONES -->
-                                            <div id="render-cobro-totales-retenciones" class="hidden c-border rounded-xl overflow-hidden flex flex-col w-full text-[10px] shadow-sm">
-                                                <div class="flex c-border-b">
-                                                    <div class="w-[55%] c-bg c-label text-[8px] sm:text-[9px]">Valor del servicio:</div>
-                                                    <div class="w-[45%] c-val justify-end font-bold text-xs" id="render-cobro-r-bruto"></div>
-                                                </div>
-                                                <!-- Fila 'Base' eliminada: ahora se usa el valor bruto como base -->
-                                                <div class="flex c-border-b">
-                                                    <div class="w-[55%] c-bg c-label text-[8px] sm:text-[9px]" id="render-cobro-lbl-retefuente">Retefuente:</div>
-                                                    <div class="w-[45%] c-val justify-end font-bold text-xs" id="render-cobro-r-retefuente"></div>
-                                                </div>
-                                                <div class="flex c-border-b">
-                                                    <div class="w-[55%] c-bg c-label text-[8px] sm:text-[9px]" id="render-cobro-lbl-reteica">Rete ica:</div>
-                                                    <div class="w-[45%] c-val justify-end font-bold text-xs" id="render-cobro-r-reteica"></div>
-                                                </div>
-                                                <div class="flex">
-                                                    <div class="w-[40%] c-ribbon c-label text-[9px] font-[900]">Total a pagar:</div>
-                                                    <div class="w-[60%] c-val justify-end font-[950] text-sm" style="background:var(--doc-accent-soft)" id="render-cobro-r-total"></div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- FIRMA FOOTER COBROS -->
-                                    <div class="flex justify-center mt-4">
-                                        <div class="w-80 text-center">
-                                            <img id="render-cobro-firma-img" src="" class="hidden max-h-24 object-contain mx-auto mb-2">
-                                            <div class="border-t border-slate-300 pt-3 h-16 flex flex-col justify-end">
-                                                <p class="font-black text-[11px] uppercase tracking-widest text-slate-900" id="render-cobro-firmante-nombre">FIRMA AUTORIZADA</p>
-                                                <p class="text-[10px] font-bold text-slate-500 uppercase mt-0.5">C.C. / NIT <span id="render-cobro-firmante-cc"></span></p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    
                                 </div>
                             </div>
                         </div>
@@ -3884,6 +3820,130 @@
 
         @media(min-width:768px){
             #main-body #main-content{padding-top:calc(env(safe-area-inset-top) + 40px)!important}
+        }
+
+        /* ===================================================================
+           DOCUMENTOS (Factura y Cuenta de cobro) — estilo iOS / Apple
+           Responden al ancho del propio documento (container queries):
+           en la vista previa del móvil se apilan y en el PDF (1120 px)
+           usan el diseño amplio. Sólo colores hex/rgb para html2canvas.
+           =================================================================== */
+        #invoice-render,#cobro-render{container-type:inline-size;background:#FFFFFF!important;color:#1C1C1E!important;border:0!important;min-height:0!important;text-align:left}
+        #invoice-render::before,#cobro-render::before{display:none!important;content:none!important}
+        #invoice-render .hidden,#cobro-render .hidden{display:none!important}
+
+        /* Hoja dentro de la vista previa (no afecta al PDF) */
+        #main-body #main-content .mobile-viewport-wrapper{padding:12px!important;min-height:0!important;justify-content:center!important;overflow-x:hidden!important;background:#E5E5EA!important}
+        @media(min-width:768px){#main-body #main-content .mobile-viewport-wrapper{padding:28px!important}}
+        #main-body #main-content #invoice-render,#main-body #main-content #cobro-render{width:100%!important;min-width:0!important;max-width:860px!important;padding:0!important;border-radius:14px!important;overflow:hidden!important;box-shadow:0 1px 2px rgba(0,0,0,.06),0 12px 32px rgba(0,0,0,.08)!important;flex-shrink:1!important}
+
+        /* Base */
+        :is(#invoice-render,#cobro-render) .doc{position:relative;display:flex;flex-direction:column;gap:14px;padding:26px 18px 22px;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Segoe UI",Roboto,Arial,sans-serif;font-size:14px;line-height:1.45;color:#1C1C1E;letter-spacing:-.005em;-webkit-font-smoothing:antialiased}
+        :is(#invoice-render,#cobro-render) .doc::before{content:'';position:absolute;top:0;left:0;right:0;height:6px;background:linear-gradient(90deg,#FF9A4D 0%,#F26B1D 100%)}
+        :is(#invoice-render,#cobro-render) .doc p{margin:0}
+        :is(#invoice-render,#cobro-render) .doc-label{font-size:11px;line-height:1.3;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#8E8E93;margin-bottom:6px!important}
+        :is(#invoice-render,#cobro-render) .doc-muted{font-size:13px;color:#6E6E73;overflow-wrap:anywhere}
+        :is(#invoice-render,#cobro-render) .doc-strong{font-size:15px;font-weight:600;color:#1C1C1E;overflow-wrap:anywhere}
+        :is(#invoice-render,#cobro-render) .doc-gap-sm{margin-top:4px!important}
+        :is(#invoice-render,#cobro-render) .doc-number-prefix{color:#AEAEB2;font-weight:600}
+
+        /* Encabezado */
+        :is(#invoice-render,#cobro-render) .doc-head{display:flex;flex-direction:column;gap:18px;padding-bottom:18px;border-bottom:1px solid #E5E5EA}
+        :is(#invoice-render,#cobro-render) .doc-logo-wrap{margin-bottom:14px}
+        :is(#invoice-render,#cobro-render) .doc-logo{display:block;width:auto;height:auto;max-height:64px;max-width:200px;object-fit:contain}
+        :is(#invoice-render,#cobro-render) .doc-accent-bar{width:44px!important;height:6px!important;border-radius:3px!important;background:#F26B1D!important}
+        :is(#invoice-render,#cobro-render) .doc-company{font-size:24px;line-height:1.15;font-weight:700;letter-spacing:-.02em;color:#1C1C1E;overflow-wrap:anywhere}
+        :is(#invoice-render,#cobro-render) .doc-owner{font-size:15px;font-weight:500;color:#3A3A3C;margin-top:4px!important}
+        :is(#invoice-render,#cobro-render) .doc-contact{margin-top:10px;font-size:13px;line-height:1.55;color:#6E6E73;overflow-wrap:anywhere}
+        :is(#invoice-render,#cobro-render) .doc-kicker{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#F26B1D}
+        :is(#invoice-render,#cobro-render) .doc-number{font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-size:40px;line-height:1.05;font-weight:700;letter-spacing:-.02em;color:#1C1C1E;margin-top:6px!important}
+        :is(#invoice-render,#cobro-render) .doc-date{margin-top:8px!important;font-size:14px;font-weight:500;color:#1C1C1E}
+        :is(#invoice-render,#cobro-render) .doc-date-lbl{display:block;font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#8E8E93;margin-bottom:2px}
+        :is(#invoice-render,#cobro-render) .doc-title{font-size:30px;line-height:1.1;font-weight:700;letter-spacing:-.025em;color:#1C1C1E;margin-top:4px!important}
+        :is(#invoice-render,#cobro-render) .doc-meta-pairs{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:16px}
+        :is(#invoice-render,#cobro-render) .doc-meta-pairs .doc-label{margin-bottom:2px!important}
+        :is(#invoice-render,#cobro-render) .doc-num-lg{font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-size:20px;line-height:1.2;font-weight:700;color:#1C1C1E}
+        :is(#invoice-render,#cobro-render) .doc-logo-right{order:-1}
+        :is(#invoice-render,#cobro-render) .doc-logo-right:not(:has(img:not(.hidden))){display:none}
+        :is(#invoice-render,#cobro-render) .doc-logo-right img{max-height:80px}
+
+        /* Tarjetas */
+        :is(#invoice-render,#cobro-render) .doc-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+        :is(#invoice-render,#cobro-render) .doc-card{background:#F5F5F7;border-radius:14px;padding:16px 18px;min-width:0}
+        :is(#invoice-render,#cobro-render) .doc-card-accent{background:#FFF3EA}
+        :is(#invoice-render,#cobro-render) .doc-client{font-size:19px;line-height:1.25;font-weight:600;letter-spacing:-.015em;color:#1C1C1E;overflow-wrap:anywhere}
+        :is(#invoice-render,#cobro-render) .doc-account{font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-size:19px;font-weight:600;letter-spacing:.01em;color:#1C1C1E;margin:2px 0!important;overflow-wrap:anywhere}
+        :is(#invoice-render,#cobro-render) .doc-body{font-size:15px;line-height:1.55;color:#1C1C1E;white-space:pre-wrap;overflow-wrap:anywhere;min-height:22px}
+        :is(#invoice-render,#cobro-render) .doc-note{font-size:12.5px;line-height:1.5;color:#6E6E73;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px!important}
+        :is(#invoice-render,#cobro-render) .doc-note:empty{display:none}
+        #invoice-render #pdf-cliente-cc:not(:empty)::before,#invoice-render .doc-nit-prefix:not(:empty)::before{content:"NIT / C.C. "}
+
+        /* Listas clave-valor */
+        :is(#invoice-render,#cobro-render) .doc-kv{display:flex;flex-direction:column;margin-top:10px}
+        :is(#invoice-render,#cobro-render) .doc-kv>div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:8px 0;border-top:1px solid #E5E5EA;font-size:13.5px}
+        :is(#invoice-render,#cobro-render) .doc-kv>div>span:first-child{flex:none;color:#6E6E73}
+        :is(#invoice-render,#cobro-render) .doc-kv>div>span:last-child{min-width:0;font-weight:500;color:#1C1C1E;text-align:right;overflow-wrap:anywhere}
+        :is(#invoice-render,#cobro-render) .doc-kv-grid{display:grid;grid-template-columns:minmax(0,1fr);column-gap:28px;margin-top:4px}
+        :is(#invoice-render,#cobro-render) .doc-kv-grid>div{flex-direction:column;align-items:stretch;gap:2px}
+        :is(#invoice-render,#cobro-render) .doc-kv-grid>div>span:first-child{font-size:12px}
+        :is(#invoice-render,#cobro-render) .doc-kv-grid>div>span:last-child{text-align:left;font-size:14px;white-space:pre-wrap}
+
+        /* Servicio + fecha estilo Calendario */
+        :is(#invoice-render,#cobro-render) .doc-service{display:flex;flex-direction:column;gap:16px}
+        :is(#invoice-render,#cobro-render) .doc-service-main{min-width:0;flex:1}
+        :is(#invoice-render,#cobro-render) .doc-concept{font-size:20px;line-height:1.3;font-weight:600;letter-spacing:-.015em;color:#1C1C1E;white-space:pre-wrap;overflow-wrap:anywhere}
+        :is(#invoice-render,#cobro-render) .doc-date-col{flex:none;width:112px}
+        :is(#invoice-render,#cobro-render) .doc-date-col .doc-label{text-align:center}
+        :is(#invoice-render,#cobro-render) .doc-date-tile{width:112px;background:#FFFFFF;border:1px solid #E5E5EA;border-radius:16px;text-align:center}
+        :is(#invoice-render,#cobro-render) .doc-date-tile-month{min-height:28px;padding:6px 4px;border-radius:15px 15px 0 0;background:#F26B1D;color:#FFFFFF;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+        :is(#invoice-render,#cobro-render) .doc-date-tile-day{padding-top:10px;font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-size:40px;line-height:1;font-weight:700;letter-spacing:-.02em;color:#1C1C1E;min-height:50px}
+        :is(#invoice-render,#cobro-render) .doc-date-tile-year{padding:4px 0 10px;font-size:13px;font-weight:500;color:#6E6E73}
+
+        /* Totales */
+        :is(#invoice-render,#cobro-render) .doc-summary{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:end}
+        :is(#invoice-render,#cobro-render) .doc-totals{background:#F5F5F7;border-radius:16px;padding:6px 20px 18px}
+        :is(#invoice-render,#cobro-render) .doc-row{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:11px 0;border-bottom:1px solid #E5E5EA;font-size:14px;color:#3A3A3C}
+        :is(#invoice-render,#cobro-render) .doc-num{font-weight:600;color:#1C1C1E;white-space:nowrap}
+        :is(#invoice-render,#cobro-render) .doc-row-alert,:is(#invoice-render,#cobro-render) .doc-row-alert .doc-num{color:#D70015}
+        :is(#invoice-render,#cobro-render) .doc-total{display:flex;flex-direction:column;align-items:flex-end;padding-top:14px}
+        :is(#invoice-render,#cobro-render) .doc-total-label{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#8E8E93}
+        :is(#invoice-render,#cobro-render) .doc-total-value{margin-top:4px;font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.02em;color:#F26B1D;white-space:nowrap}
+
+        /* Firma */
+        :is(#invoice-render,#cobro-render) .doc-sign{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;min-height:120px;padding:8px 0 4px}
+        :is(#invoice-render,#cobro-render) .doc-sign-img{max-height:80px;max-width:220px;width:auto;height:auto;object-fit:contain;margin:0 auto 6px}
+        :is(#invoice-render,#cobro-render) .doc-sign-line{width:240px;max-width:100%;height:1px;background:#C7C7CC;margin-bottom:8px}
+        :is(#invoice-render,#cobro-render) .doc-sign-title{font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#1C1C1E}
+        :is(#invoice-render,#cobro-render) .doc-sign .doc-muted{font-size:12px;margin-top:2px!important}
+
+        /* Pie */
+        :is(#invoice-render,#cobro-render) .doc-foot{display:flex;flex-direction:column;gap:6px;padding-top:16px;border-top:1px solid #E5E5EA;font-size:11.5px;line-height:1.55;color:#8E8E93}
+        :is(#invoice-render,#cobro-render) .doc-foot-title{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#3A3A3C}
+        :is(#invoice-render,#cobro-render) .doc-foot strong{font-weight:600;color:#3A3A3C}
+        :is(#invoice-render,#cobro-render) .doc-generated:has(#pdf-vendedor:empty){display:none}
+
+        /* Diseño amplio (PDF y pantallas grandes) */
+        @container (min-width:640px){
+            :is(#invoice-render,#cobro-render) .doc{gap:20px;padding:56px 56px 44px}
+            :is(#invoice-render,#cobro-render) .doc-head{flex-direction:row;justify-content:space-between;align-items:flex-start;gap:32px;padding-bottom:28px}
+            :is(#invoice-render,#cobro-render) .doc-brand{min-width:0;flex:1}
+            :is(#invoice-render,#cobro-render) .doc-meta{flex:none;min-width:240px;text-align:right}
+            :is(#invoice-render,#cobro-render) .doc-meta-left{flex:1;text-align:left}
+            :is(#invoice-render,#cobro-render) .doc-logo-right{order:0;flex:none}
+            :is(#invoice-render,#cobro-render) .doc-company{font-size:28px}
+            :is(#invoice-render,#cobro-render) .doc-number{font-size:48px}
+            :is(#invoice-render,#cobro-render) .doc-title{font-size:36px}
+            :is(#invoice-render,#cobro-render) .doc-grid-2{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+            :is(#invoice-render,#cobro-render) .doc-card{padding:20px 22px;border-radius:16px}
+            :is(#invoice-render,#cobro-render) .doc-client{font-size:21px}
+            :is(#invoice-render,#cobro-render) .doc-service{flex-direction:row;align-items:center;justify-content:space-between;gap:28px}
+            :is(#invoice-render,#cobro-render) .doc-concept{font-size:24px}
+            :is(#invoice-render,#cobro-render) .doc-summary{grid-template-columns:minmax(0,1fr) 380px;gap:24px}
+            :is(#invoice-render,#cobro-render) .doc-sign{align-items:flex-start;text-align:left}
+            :is(#invoice-render,#cobro-render) .doc-sign-center{align-items:center;text-align:center}
+            :is(#invoice-render,#cobro-render) .doc-total-value{font-size:40px}
+            :is(#invoice-render,#cobro-render) .doc-kv-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+            :is(#invoice-render,#cobro-render) .doc-kv-full{grid-column:1 / -1}
         }
     </style>
 </body></html>
